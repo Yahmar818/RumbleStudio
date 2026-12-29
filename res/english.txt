@@ -1,0 +1,355 @@
+Das hat nicht geklappt: 	That did not work: 
+Vorlage 	Template 
+: Kopf passt nicht.	: header does not match.
+: Länge passt nicht.	: length does not match.
+Ressource fehlt: 	Missing resource: 
+Erscheint beim Laden und in der Galerie.	Shown while loading and in the gallery.
+Hintergrund des Startbildschirms. Figur und Rauch des Originals werden ausgeblendet.	Background of the title screen. The original character and smoke are hidden.
+Vorderseite	Front
+Gilt auch für Rückseite und Inventar, solange dort nichts Eigenes liegt.	Also used for the back and the inventory until they get their own image.
+Rückseite	Back
+Optional. Leer zeigt sie das Motiv der Vorderseite.	Optional. If empty, it shows the front design.
+Inventar	Inventory
+Optional. Leer zeigt das Symbol die Vorderseite.	Optional. If empty, the icon shows the front.
+Platz 	Slot 
+Freie Plätze wiederholen die Motive dieser Fläche.	Empty slots repeat the designs on this surface.
+Buchladen	Bookstore
+Imbiss	Snack stand
+Wand links	Left wall
+Schräge Wand	Slanted wall
+Spielhalle	Arcade
+Plattenladen	Record store
+Langposter	Tall poster
+Breitposter 1	Wide poster 1
+Breitposter 2	Wide poster 2
+Plakatwand	Billboard
+Kleine Aufkleber	Small stickers
+Kartenauflösung passt nicht.	Card resolution does not match.
+Karte	Card
+Poster	Posters
+: Die Texturgröße passt nicht zur Vorlage.	: the texture size does not match the template.
+In diesem Bereich liegt noch kein Bild.	There is no image in this section yet.
+Andere Größe als die Vorlage	Different size than the template
+Anderer Dateikopf	Different file header
+Bitte einen Ordner außerhalb des Spiels wählen, zum Beispiel den Desktop. RumbleStudio ändert nichts am Spiel.	Please choose a folder outside the game, for example your desktop. RumbleStudio does not change the game.
+Freizügige und pornografische Bilder sind in RumbleStudio gesperrt.	Revealing and pornographic images are blocked in RumbleStudio.
+ Betroffen: 	 Affected: 
+ weitere	 more
+. Ist das ein Irrtum, hilft meist ein anderer Ausschnitt.	. If this is a mistake, a different crop usually helps.
+Der Bildfilter startet nicht. RumbleStudio braucht dafür Windows 10 (Version 1809) oder neuer.	The image filter does not start. RumbleStudio needs Windows 10 (version 1809) or newer for it.
+Unerwartetes Ergebnis.	Unexpected result.
+Der Bildfilter wurde verändert. Bitte lade RumbleStudio neu herunter.	The image filter has been modified. Please download RumbleStudio again.
+Doppelklick setzt zurück	Double-click to reset
+Bilder hinzufügen	Add images
+Strg+I	Ctrl+I
+Du kannst auch mehrere Dateien oder einen ganzen Ordner auf die Wand ziehen. Kacheln lassen sich untereinander tauschen.	You can also drag several files or a whole folder onto the wall. Tiles can be swapped with each other.
+Freie Plätze	Empty slots
+Noch 	Still empty: 
+ Platz zeigt	 slot, showing
+ Plätze zeigen	 slots, showing
+ das Original. 	 the original. 
+Du kannst sie alle mit deinem Motiv füllen.	You can fill them all with your design.
+Du kannst sie mit deinen 	You can fill them with a mix of your 
+ Motiven gemischt auffüllen.	 designs.
+Fertige Textur	Finished texture
+So liegen die Poster in der Spieldatei. Gedrehte Plätze stimmen im Spiel wieder.	This is how the posters are stored in the game file. Rotated slots are upright again in the game.
+Leere Flächen	Empty surfaces
+Im Spiel bleibt das Original: 	These keep the original in the game: 
+Mit meinen Postern füllen	Fill with my posters
+1 Platz ausgewählt	1 slot selected
+ Plätze ausgewählt	 slots selected
+Entf	Del
+Bild auswählen	Choose image
+PNG, JPG, BMP, GIF, TIFF oder WebP. Strg+V fügt ein kopiertes Bild ein.	PNG, JPG, BMP, GIF, TIFF or WebP. Ctrl+V pastes a copied image.
+Motiv der Vorderseite übernehmen	Use the front design
+Übernehmen	Apply
+Danach kannst du den Ausschnitt hier unabhängig anpassen.	You can then adjust the crop here independently.
++ Bild	+ Image
+Bild als Ebene (Strg+I)	Image as layer (Ctrl+I)
+Textebene (T)	Text layer (T)
+Ebenen	Layers
+Nach vorn	Bring forward
+Nach hinten	Send backward
+Verdoppeln (Strg+D)	Duplicate (Ctrl+D)
+Entfernen (Entf)	Remove (Del)
+Hintergrund	Background
+Weichgezeichnet	Blurred
+Farbe	Color
+Sichtbar, wo das Bild die Fläche nicht füllt.	Visible where the image does not fill the area.
+Ausblenden	Hide
+Einblenden	Show
+Sichtbarkeit	Visibility
+Größe	Size
+Drehung	Rotation
+Deckkraft	Opacity
+Ausschnitt	Crop
+Füllen	Fill
+Einpassen	Fit
+Strecken	Stretch
+Einpassung	Fit mode
+90° drehen	Rotate 90°
+Drehen	Rotate
+Spiegeln	Mirror
+Motiv suchen	Find subject
+Legt den Ausschnitt auf den auffälligsten Bildteil	Centers the crop on the most striking part of the image
+Ersetzen	Replace
+Zurücksetzen	Reset
+Korrektur zurücksetzen	Reset adjustments
+Farbe und Schärfe	Color and sharpness
+Helligkeit	Brightness
+Kontrast	Contrast
+Sättigung	Saturation
+Wärme	Warmth
+Schärfe	Sharpness
+Weichzeichner	Blur
+Look auf 	Apply look to 
+das andere Motiv	the other design
+ andere Motive	 other designs
+ übertragen	
+Look übertragen	Apply look
+Übertragen auf 	Applied to 
+ Motiv.	 design.
+ Motive.	 designs.
+Bild ersetzen	Replace image
+Schriftart	Typeface
+Schrift	Font
+Fett	Bold
+Kursiv	Italic
+Textfarbe	Text color
+Kontur und Schatten	Outline and shadow
+Konturfarbe	Outline color
+Kontur	Outline
+Schatten	Shadow
+Farbwert	Color value
+Reihenfolge	Order
+Verdoppeln	Duplicate
+Entfernen	Remove
+Bildschirm	Screen
+Ladebilder	Loading screens
+Erscheinen beim Laden und in der Galerie.	Shown while loading and in the gallery.
+Titelbild	Title screen
+Hintergrund des Startbildschirms.	Background of the title screen.
+Gegenstand	Item
+Level-up-Karte	Level-up card
+Ein Bild für die Vorderseite reicht. Rückseite und Inventar übernehmen es.	One image for the front is enough. The back and the inventory use it too.
+Poster in der Stadt	Posters in the city
+Freie Plätze wiederholen die belegten Motive dieser Fläche.	Empty slots repeat the designs used on this surface.
+Ladebild 	Loading screen 
+ von 	 of 
+ belegt	 used
+belegt	used
+Entwurf	Draft
+Spielansicht	Game view
+So kommt das Bild nach der Texturkompression an (G)	How the image looks after texture compression (G)
+Dieses Motiv als PNG speichern	Save this design as PNG
+Vorheriger Platz (Bild auf)	Previous slot (Page Up)
+Nächster Platz (Bild ab)	Next slot (Page Down)
+Rückgängig	Undo
+ (Strg+Z)	 (Ctrl+Z)
+Wiederholen	Redo
+ (Strg+Y)	 (Ctrl+Y)
+Unbenanntes Projekt	Untitled project
+  (nicht gespeichert)	  (not saved)
+Reihe 	Row 
+wie Vorderseite	same as front
+Bearbeiten	Edit
+Bild auswählen …	Choose image …
+Kopieren	Copy
+Einfügen	Paste
+{0} Plätze leeren	Clear {0} slots
+Leeren	Clear
+Tauschen	Swap
+Bilder auswählen	Choose images
+Bilder|	Images|
+Zwischenablage	Clipboard
+ Bilder werden gelesen …	 images are being read …
+„	“
+“ lässt sich nicht lesen.	” cannot be read.
+1 Bild	1 image
+ Bilder	 images
+ nicht übernommen: 	 not added: 
+ Außerdem unlesbar: 	 Also unreadable: 
+ Dateien ließen sich nicht lesen. Erste: 	 files could not be read. First: 
+Hier ist kein Platz mehr frei. Zieh ein Bild direkt auf eine Kachel, um sie zu ersetzen.	There is no empty slot left here. Drag an image directly onto a tile to replace it.
+Bild einsetzen	Add image
+{0} Bilder einsetzen	Add {0} images
+ Bilder passten nicht mehr auf die freien Plätze.	 images did not fit into the empty slots.
+Text hinzufügen	Add text
+Bild als Ebene	Image as layer
+Dein Text	Your text
+Rest auffüllen	Fill the rest
+ Plätze aufgefüllt. Strg+Z macht das rückgängig.	 slots filled. Ctrl+Z undoes this.
+Posterflächen füllen	Fill poster surfaces
+ leere Flächen gefüllt. Strg+Z macht das rückgängig.	 empty surfaces filled. Ctrl+Z undoes this.
+Ebene kopiert	Layer copied
+Motiv kopiert	Design copied
+Ebene einfügen	Paste layer
+Motiv einfügen	Paste design
+In der Zwischenablage liegt kein Bild.	There is no image on the clipboard.
+Die Zwischenablage ist gerade belegt. Bitte noch einmal versuchen.	The clipboard is busy right now. Please try again.
+Unkomprimierte Textur, 	Uncompressed texture, 
+. Hier geht nichts verloren.	. Nothing is lost here.
+Textur 	Texture 
+. Übereinstimmung mit dem Entwurf: 	. Match with the draft: 
+sehr gut	very good
+gut	good
+sichtbare Kompression	visible compression
+Spielansicht nicht möglich: 	Game view not possible: 
+Wird berechnet …	Calculating …
+Ziehen verschiebt, Mausrad ändert die Größe, Pfeiltasten rücken fein.	Drag to move, mouse wheel to resize, arrow keys for fine steps.
+Kein Zugriff: 	No access: 
+Verschieben	Move
+“ ist größer als 96 MB.	” is larger than 96 MB.
+“ hat mehr als 120 Megapixel.	” has more than 120 megapixels.
+“ ist kein lesbares Bild. Geeignet sind PNG, JPG, BMP, GIF, TIFF und, wenn Windows es kann, WebP.	” is not a readable image. PNG, JPG, BMP, GIF, TIFF and, if Windows supports it, WebP will work.
+Änderung	Change
+Ungültiger Wert für 	Invalid value for 
+Das ist kein RumbleStudio-Projekt.	This is not a RumbleStudio project.
+Dieses Projekt stammt aus einer anderen Version.	This project comes from a different version.
+Im Projekt fehlt ein Bild.	An image is missing from the project.
+Bild	Image
+Unbekannter Platz übersprungen: 	Unknown slot skipped: 
+Die Projektdatei ist beschädigt.	The project file is damaged.
+Unbekanntes Projektformat.	Unknown project format.
+“ gibt es hier nicht und wurde ausgelassen.	” does not exist here and was skipped.
+Titel	Title
+Unterzeile	Subtitle
+: Die Schrift ist jetzt eine eigene Ebene und kann etwas anders sitzen.	: the text is now its own layer and may sit slightly differently.
+Die Projektdatei ist unvollständig.	The project file is incomplete.
+Ungültige Blockliste.	Invalid block list.
+Das ist ein Archiv des Spiels. RumbleStudio öffnet nur einzelne Mod-Dateien.	This is one of the game's own archives. RumbleStudio only opens single mod files.
+Die Datei ist zu kurz für ein PAK.	The file is too short to be a PAK.
+Kein lesbares Mod-Paket. Unterstützt wird das PAK-Format 3 ohne Verschlüsselung.	Not a readable mod package. PAK format 3 without encryption is supported.
+Das Inhaltsverzeichnis ist beschädigt.	The index is damaged.
+Die Prüfsumme des Inhaltsverzeichnisses stimmt nicht.	The checksum of the index is wrong.
+Ungültiger Dateiname im Paket.	Invalid file name in the package.
+Verschlüsselte Einträge werden nicht gelesen.	Encrypted entries are not read.
+Eintrag beschädigt: 	Damaged entry: 
+Kopf und Verzeichnis widersprechen sich: 	Header and index do not match: 
+Prüfsumme stimmt nicht: 	Wrong checksum: 
+Eintrag unvollständig: 	Incomplete entry: 
+Änderungen speichern?	Save changes?
+Ohne Speichern gehen deine letzten Änderungen am Projekt verloren.	If you don't save, your latest changes to the project will be lost.
+Abbrechen	Cancel
+Nicht speichern	Don't save
+Speichern	Save
+Projekt öffnen	Open project
+Projekte|*.motiv;*.rumble	Projects|*.motiv;*.rumble
+ entfernt: 	 removed: 
+ Und 	 And 
+ weitere Hinweise.	 more notes.
+Projekt aus dem alten RumbleStudio übernommen. Beim Speichern entsteht eine neue .motiv-Datei.	Project imported from the old RumbleStudio. Saving creates a new .motiv file.
+Es gibt noch nichts zu speichern.	There is nothing to save yet.
+Projekt speichern	Save project
+RumbleStudio-Projekt|*.motiv	RumbleStudio project|*.motiv
+Meine Motive.motiv	My designs.motiv
+Speichern hat nicht geklappt: 	Saving did not work: 
+Gespeichert: 	Saved: 
+Arbeit wiederherstellen?	Restore your work?
+RumbleStudio wurde beim letzten Mal nicht normal beendet. Es gibt eine automatische Sicherung vom 	RumbleStudio was not closed normally last time. There is an automatic backup from 
+d. MMMM, HH:mm	MMMM d, HH:mm
+ Uhr.	.
+Verwerfen	Discard
+Wiederherstellen	Restore
+Motiv als PNG speichern	Save design as PNG
+Als PAK exportieren	Export as PAK
+Jeder Bereich wird eine eigene Datei. Danach öffnet RumbleStudio jede Datei noch einmal und prüft sie.	Each section becomes its own file. RumbleStudio then opens every file again and checks it.
+1 PAK speichern	Save 1 PAK
+{0} PAKs speichern	Save {0} PAKs
+ Motiv	 design
+ Motive	 designs
+Poster ohne eigenes Motiv bleiben im Spiel original: 	Posters without your own design keep the original in the game: 
+Zielordner	Target folder
+Ändern	Change
+Ordner außerhalb des Spiels wählen	Choose a folder outside the game
+My Hero Ultra Rumble untersagt Änderungen am Spiel. Mods können zu einer Kontosperre führen. RumbleStudio installiert nichts.	My Hero Ultra Rumble does not allow changes to the game. Mods can get your account banned. RumbleStudio does not install anything.
+Export läuft	Exporting
+Texturen werden berechnet …	Calculating textures …
+Bildfilter	Image filter
+Motive werden geprüft …	Checking designs …
+: Datei wird geprüft …	: checking file …
+Die Prüfung der fertigen Datei ist fehlgeschlagen.	The check of the finished file failed.
+Export abgebrochen	Export cancelled
+Bereits fertig: 	Already finished: 
+Schließen	Close
+1 PAK erstellt und geprüft	1 PAK created and checked
+ PAKs erstellt und geprüft	 PAKs created and checked
+ Texturen in 	 textures in 
+ Sekunden. Die Bilder unten stammen aus den fertigen Dateien.	 seconds. The images below come from the finished files.
+Ordner öffnen	Open folder
+Fertig	Done
+1 Textur	1 texture
+ Texturen	 textures
+, Bildtreue 	, image quality 
+ bis 	 to 
+, verlustfrei	, lossless
+Und 	And 
+ weitere.	 more.
+Dazu 	Plus 
+eine Begleittextur	one companion texture
+ Begleittexturen	 companion textures
+ (andere Größen, Masken, Effekte).	 (other sizes, masks, effects).
+Mod-Datei öffnen	Open mod file
+Unreal-Paket|*.pak	Unreal package|*.pak
+Datei wird geprüft …	Checking file …
+Diese Datei lässt sich nicht lesen.	This file cannot be read.
+Keine bekannten Texturen	No known textures
+Lesbar, aber mit Abweichungen	Readable, but with differences
+Alles in Ordnung	Everything is fine
+Die Prüfsummen stimmen, aber die Datei ändert nichts, was RumbleStudio kennt.	The checksums are correct, but the file does not change anything RumbleStudio knows.
+Alle Prüfsummen stimmen und jede Textur passt zu ihrer Vorlage.	All checksums are correct and every texture matches its template.
+Außerdem enthalten: 	Also included: 
+ und 	 and 
+Bilder ins Projekt holen	Bring images into project
+Bilder werden entpackt …	Unpacking images …
+In dieser Datei liegen keine übernehmbaren Bilder.	This file contains no images that can be used.
+Aus PAK übernehmen	Import from PAK
+ Bilder übernommen	 images imported
+ davon ersetzt	 of them replaced
+ gesperrt	 blocked
+. Strg+Z macht das rückgängig.	. Ctrl+Z undoes this.
+Übernehmen nicht möglich: 	Import not possible: 
+So funktioniert RumbleStudio	How RumbleStudio works
+Bilder verteilen	Placing images
+Links den Bereich wählen, dann Bilder oder einen ganzen Ordner auf die Wand ziehen. Kacheln tauschst du durch Ziehen, mit Strg wird kopiert. Strg- und Umschalt-Klick wählen mehrere aus.	Pick a section on the left, then drag images or a whole folder onto the wall. Drag tiles to swap them, hold Ctrl to copy. Ctrl-click and Shift-click select several.
+Motiv gestalten	Editing a design
+Ein Klick auf eine Kachel öffnet den Editor. Dort kannst du Bilder und Texte übereinanderlegen, ziehen, drehen und in der Größe ändern. Umschalt rastet die Drehung in 15°-Schritten ein, Alt schaltet das Einrasten beim Ziehen ab.	Click a tile to open the editor. There you can stack, move, rotate and resize images and text. Shift snaps the rotation to 15° steps, Alt turns off snapping while dragging.
+Zeigt das Bild so, wie es nach der Texturkompression aus der fertigen Datei kommt.	Shows the image as it comes out of the finished file after texture compression.
+Exportieren	Export
+Pro Bereich entsteht eine PAK-Datei. RumbleStudio legt nichts im Spielordner ab. Mods sind laut Spielbedingungen untersagt, die Nutzung ist dein Risiko.	Each section becomes one PAK file. RumbleStudio puts nothing into the game folder. The game's terms forbid mods, so you use them at your own risk.
+Freizügige und pornografische Bilder werden beim Einfügen und beim Export gesperrt. Die Prüfung läuft nur auf deinem PC, es wird nichts hochgeladen. Der Filter kann sich irren.	Revealing and pornographic images are blocked when you add them and when you export. The check runs only on your PC, nothing is uploaded. The filter can be wrong.
+Tasten	Keys
+Strg+Z und Strg+Y: rückgängig, wiederholen.  Strg+I: Bild.  T: Text.  G: Spielansicht.  Strg+D: Ebene verdoppeln.  Entf: entfernen.  Bild auf und ab: Platz wechseln.  Esc: zurück.	Ctrl+Z and Ctrl+Y: undo, redo.  Ctrl+I: image.  T: text.  G: game view.  Ctrl+D: duplicate layer.  Del: remove.  Page Up and Page Down: change slot.  Esc: back.
+Lizenzen	Licenses
+Loslassen	Drop it
+Bild hierher ziehen	Drag an image here
+oder klicken und auswählen	or click to choose one
+wiederholt	repeated
+Neu	New
+Öffnen	Open
+Strg+N	Ctrl+N
+Strg+O, auch .rumble	Ctrl+O, also .rumble
+Strg+S	Ctrl+S
+Strg+E	Ctrl+E
+PAK prüfen	Check PAK
+Fertige Mod öffnen und ansehen	Open and view a finished mod
+Hell oder dunkel	Light or dark
+Hilfe (F1)	Help (F1)
+Zurück zur Übersicht (Esc)	Back to overview (Esc)
+Das wurde gesperrt	This was blocked
+Mit Pornografie aufhören lohnt sich. Falls du öfter damit zu tun hast: Es ist nicht leicht, aber du schaffst das, einen Tag nach dem anderen. Ein Rückfall macht deinen Fortschritt nicht kaputt. Und wenn es schwer wird, rede mit jemandem, dem du vertraust.	Quitting pornography is worth it. If you struggle with it: it isn't easy, but you can do this, one day at a time. A slip doesn't erase your progress. And if it gets hard, talk to someone you trust.
+War das Bild harmlos? Dann hat sich der Filter geirrt und du bist nicht gemeint. Versuch es mit einem anderen Ausschnitt oder einem anderen Bild.	Was the image harmless? Then the filter got it wrong and this isn't about you. Try a different crop or a different image.
+Verstanden	Got it
+Bildfilter wird gestartet, das kann ein paar Sekunden dauern …	Starting the image filter, this can take a few seconds …
+Mehr	More
+Dunkle Ansicht	Dark mode
+Helle Ansicht	Light mode
+Eigenes App-Icon: Bild hierher ziehen oder klicken	Your own app icon: drop an image here or click
+App-Icon auswählen	Choose an app icon
+Neues App-Icon ist drin.	New app icon is set.
+Das normale Icon ist zurück.	The default icon is back.
+Die Verknüpfung ließ sich nicht anlegen.	The shortcut could not be created.
+RumbleStudio liegt jetzt auf dem Desktop.	RumbleStudio is on your desktop now.
+App-Icon ändern …	Change app icon …
+Normales Icon zurückholen	Restore default icon
+Auf den Desktop legen	Add to desktop
