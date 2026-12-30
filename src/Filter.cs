@@ -28,7 +28,7 @@ namespace RumbleStudio
         public static Func<byte[], int, int, float[]> Rate = (px, w, h) => Photo.Run(px, w, h);
         /// <summary>Bewertet BGRA-Pixel mit dem Anime-Erkenner: harmlos, ab 15, ab 18.</summary>
         public static Func<byte[], int, int, float[]> RateAnime = (px, w, h) => Anime.Run(px, w, h);
-        static readonly Engine Photo = new Engine("filter", "0dca163d933af88e03fa0f9d233655857e9cc9f38bfd2bc28ba57c486d70feaf", 224, false, 5), Anime = new Engine("anime", "76e5c44704421e2b6431a2dbb395f8943e205e59f415a5614b16f0601b55544d", 384, true, 3);
+        static readonly Engine Photo = new Engine("filter", "c44b2dbf2bead5a1f490c16d6d4859a6761fb4acaecf66414e7188b00b76ccd3", 224, false, 5), Anime = new Engine("anime", "ad9251ecf6047a4c9250e7bca7dbdcbd4d0942028d7f25919780606a361b4b0a", 384, true, 3);
         /// <summary>Lädt die Erkenner im Hintergrund vor, damit das erste Bild nicht warten muss. Fehler melden sich später beim Prüfen.</summary>
         public static void Warm() { System.Threading.Tasks.Task.Run(() => { try { var p = new byte[64 * 64 * 4]; Photo.Run(p, 64, 64); Anime.Run(p, 64, 64); } catch (Exception) { } Ready = true; }); }
         /// <summary>Falsch, solange Windows die Erkenner noch startet. Das dauert manchmal mehrere Sekunden.</summary>
@@ -114,7 +114,7 @@ namespace RumbleStudio
                 for (int i = 0; i < n; i++) { float a = s[i * 4 + 3] / 255f; for (int c = 0; c < 3; c++) { float x = s[i * 4 + 2 - c] / 255f * a + 1 - a; if (planes) v[c * n + i] = x * 2 - 1; else v[i * 3 + c] = x; } }
                 try { lock (gate) return Evaluate(v); }
                 catch (InvalidDataException) { throw; }
-                catch (Exception e) { throw new InvalidDataException(L.T("Der Bildfilter startet nicht. RumbleStudio braucht dafür Windows 10 (Version 1809) oder neuer."), e); }
+                catch (Exception e) { throw new InvalidDataException(L.T("Der Bildfilter startet nicht. RumbleStudio braucht dafür Windows 10 (Version 1809) oder neuer.") + " (" + e.Message.Trim() + ")", e); }
             }
             float[] Evaluate(float[] v)
             {
