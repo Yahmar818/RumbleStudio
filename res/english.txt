@@ -518,16 +518,8 @@ Bild und Ton fehlen dort, das Video wird kürzer.	Picture and sound are gone the
 Gesperrte Stellen sind überbrückt ({0}): Dort bleibt kurz das letzte erlaubte Bild stehen, der Ton läuft weiter.	Blocked parts are bridged ({0}): the last allowed frame stays there for a moment, the sound keeps going.
 Gilt auch fürs Inventar, solange dort nichts Eigenes liegt.	Also used for the inventory as long as nothing else is there.
 Kleines Gesicht	Small face
-Wieder automatisch	Automatic again
-Nimmt wieder das Bild der Figur	Uses the character's image again
-Hat ein eigenes Bild.	Has its own image.
-Entsteht automatisch.	Made automatically.
-Selbst anpassen	Adjust it yourself
-Gesicht anpassen	Adjust face
 Ein Bild für die Vorderseite reicht, das Inventar übernimmt es.	One image for the front is enough, the inventory uses it too.
-Die Bilder der Figuren in der Auswahl und in der Runde. Ein Bild pro Figur reicht.	The pictures of the characters in the select screen and in a match. One image per character is enough.
 Jedes Bild geht. Mit einem PNG ohne Hintergrund sieht es aus wie bei den Originalen.	Any image works. With a PNG without a background it looks like the originals.
-Such oben deine Figur und klick sie an. Das kleine Gesicht für die Runde macht die App selbst. Jedes Bild geht. Im Editor kannst du den Hintergrund entfernen, dann sieht es aus wie bei den Originalen.	Find your character at the top and click it. The app makes the small face for the match by itself. Any image works. In the editor you can remove the background, then it looks like the originals.
 Das Ausschneiden startet auf diesem Windows nicht.	Cutting out doesn't start on this Windows.
 Der Hintergrund ist schon durchsichtig.	The background is already transparent.
 Hintergrund wird entfernt …	Removing the background …
@@ -535,3 +527,16 @@ Hier ist keine klare Figur zu erkennen. Am besten klappt es mit einer einzelnen 
 Hintergrund entfernen	Remove background
 Hintergrund entfernt.	Background removed.
 Schneidet die Figur aus. Klappt am besten bei einer einzelnen Figur.	Cuts out the character. Works best with a single character.
+Such oben deine Figur und klick sie an. Jedes Bild geht. Im Editor kannst du den Hintergrund entfernen, dann sieht es aus wie bei den Originalen.	Find your character at the top and click it. Any image works. In the editor you can remove the background, then it looks like the originals.
+Die Bilder der Figuren in der Figurenauswahl.	The pictures of the characters in the select screen.
+Kleine Gesichter	Small faces
+Die stehen auf den T.U.N.I.N.G.-Karten, im Profil und in der Runde. Sie bleiben original, außer du ersetzt sie auch.	They are on the T.U.N.I.N.G. cards, in the profile and in the match. They stay original unless you replace them too.
+Ersetzt: {0} von {1}.	Replaced: {0} of {1}.
+Alle ersetzen	Replace all
+Alle original	All original
+Gesicht original lassen	Keep original face
+Wird auch ersetzt.	Gets replaced too.
+Bleibt original.	Stays original.
+Auch ersetzen	Replace too
+Es steht auf den T.U.N.I.N.G.-Karten, im Profil und in der Runde. Das Spiel benutzt dafür überall dasselbe Bild.	It's on the T.U.N.I.N.G. cards, in the profile and in the match. The game uses the same image for all of them.
+Gesicht ersetzen	Replace face

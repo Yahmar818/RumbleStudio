@@ -28,7 +28,7 @@ Drop an MP4, WebM or animated GIF into the title screen section, up to 60 second
 
 ### Character icons
 
-One image per character is enough, the tool makes the small face for the match by itself. You can remove the background with one click. That works best with a single character in front of a calm background.
+Pick one image per character for the select screen. The small face on the T.U.N.I.N.G. cards, in the profile and in the match stays original, but you can replace it too. You can remove the background with one click. That works best with a single character in front of a calm background.
 
 ### Change a finished mod
 

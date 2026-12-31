@@ -7,8 +7,8 @@ using System.Windows;
 [assembly: AssemblyProduct("RumbleStudio")]
 [assembly: AssemblyDescription("Eigene Motive für My Hero Ultra Rumble gestalten")]
 [assembly: AssemblyTrademark(RumbleStudio.Filter.Notice)]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.2.1.0")]
+[assembly: AssemblyFileVersion("2.2.1.0")]
 
 namespace RumbleStudio
 {

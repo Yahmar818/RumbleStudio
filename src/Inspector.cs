@@ -44,7 +44,7 @@ namespace RumbleStudio
         // ---------- Aufbau ----------
         string Signature()
         {
-            if (Slot == null) return "wand" + Page.Title + Selection.Count + "/" + Doc.Count(Page.Slots); var m = Doc.Get(Slot.Id); if (m == null || m.IsEmpty) return "leer" + Slot.Id; var b = m.Base; return Slot.Id + "|" + Stage.Selected + "|" + m.Backdrop + "|" + (b == null ? "" : b.Film != null ? b.Film.Clip.Id : b.Image.Id) + "|" + string.Join(",", m.Layers.Select(l => l.Id + (l.Visible ? "s" : "h") + l.Name));
+            if (Slot == null) return "wand" + Page.Title + Selection.Count + "/" + Doc.Count(Page.Slots); var m = Doc.Get(Slot.Id); if (m == null || m.IsEmpty) return "leer" + Slot.Id; var b = m.Base; string face = Icons.FaceOf(Slot.Id); return Slot.Id + (face != null && Doc.Has(face) ? "+" : "") + "|" + Stage.Selected + "|" + m.Backdrop + "|" + (b == null ? "" : b.Film != null ? b.Film.Clip.Id : b.Image.Id) + "|" + string.Join(",", m.Layers.Select(l => l.Id + (l.Visible ? "s" : "h") + l.Name));
         }
         void RefreshSide() { if (Signature() != sideKey) { if (!Doc.Pending) BuildSide(); return; } foreach (var a in refresh) a(); }
         void BuildSide()

@@ -93,7 +93,7 @@ namespace RumbleStudio
             head(L.T("Bildschirm")); add(new Page { Title = L.T("Ladebilder"), Category = Category.Loading, Slots = Catalog.In(Category.Loading).ToArray(), Info = L.T("Erscheinen beim Laden und in der Galerie.") });
             add(new Page { Title = L.T("Titelbild"), Category = Category.Title, Slots = Catalog.In(Category.Title).ToArray(), Info = L.T("Hintergrund des Startbildschirms.") });
             head(L.T("Im Spiel")); add(new Page { Title = L.T("Level-up-Karte"), Category = Category.Card, Slots = Catalog.In(Category.Card).ToArray(), Info = L.T("Ein Bild für die Vorderseite reicht, das Inventar übernimmt es.") });
-            add(new Page { Title = L.T("Charakter-Icons"), Category = Category.Icon, Slots = Catalog.In(Category.Icon).Where(s => s.Parent == null).ToArray(), Info = L.T("Die Bilder der Figuren in der Auswahl und in der Runde. Ein Bild pro Figur reicht.") });
+            add(new Page { Title = L.T("Charakter-Icons"), Category = Category.Icon, Slots = Catalog.In(Category.Icon).Where(s => s.Parent == null).ToArray(), Info = L.T("Die Bilder der Figuren in der Figurenauswahl.") });
             add(new Page { Title = L.T("Namensschilder"), Category = Category.Plate, Slots = Catalog.In(Category.Plate).ToArray(), Info = L.T("Der Balken hinter deinem Namen. Das Spiel schreibt deinen Namen darüber.") });
             head(L.T("Poster in der Stadt")); foreach (var s in Catalog.Surfaces) add(new Page { Title = s.Name, Category = Category.Poster, Surface = s, Slots = s.Slots.ToArray(), Info = L.T("Freie Plätze wiederholen die belegten Motive dieser Fläche.") });
         }
