@@ -2,7 +2,7 @@
 
 A Windows tool to put your own images into My Hero Ultra Rumble: loading screens, title screen, level up card, nameplates and the posters in the city.
 
-![RumbleStudio](screenshot.png)
+![RumbleStudio](loading-screens.png)
 
 ![Nameplates](nameplates.png)
 
