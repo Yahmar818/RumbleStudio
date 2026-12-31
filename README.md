@@ -4,6 +4,8 @@ A Windows tool to put your own images into My Hero Ultra Rumble: loading screens
 
 ![RumbleStudio](screenshot.png)
 
+![Nameplates](nameplates.png)
+
 ## Why I made this
 
 I couldn't find a custom exporter for this. If you wanted your own image in the game, you had to ask another modder to put it in for you, and sometimes you wait really long for that.
