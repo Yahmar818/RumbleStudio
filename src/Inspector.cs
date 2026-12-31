@@ -44,16 +44,16 @@ namespace RumbleStudio
         // ---------- Aufbau ----------
         string Signature()
         {
-            if (Slot == null) return "wand" + Page.Title + Selection.Count + "/" + Doc.Count(Page.Slots); var m = Doc.Get(Slot.Id); if (m == null || m.IsEmpty) return "leer" + Slot.Id; var b = m.Base; return Slot.Id + "|" + Stage.Selected + "|" + m.Backdrop + "|" + (b == null ? "" : b.Image.Id) + "|" + string.Join(",", m.Layers.Select(l => l.Id + (l.Visible ? "s" : "h") + l.Name));
+            if (Slot == null) return "wand" + Page.Title + Selection.Count + "/" + Doc.Count(Page.Slots); var m = Doc.Get(Slot.Id); if (m == null || m.IsEmpty) return "leer" + Slot.Id; var b = m.Base; return Slot.Id + "|" + Stage.Selected + "|" + m.Backdrop + "|" + (b == null ? "" : b.Film != null ? b.Film.Clip.Id : b.Image.Id) + "|" + string.Join(",", m.Layers.Select(l => l.Id + (l.Visible ? "s" : "h") + l.Name));
         }
         void RefreshSide() { if (Signature() != sideKey) { if (!Doc.Pending) BuildSide(); return; } foreach (var a in refresh) a(); }
         void BuildSide()
         {
-            var p = Get<StackPanel>("Side"); p.Children.Clear(); refresh.Clear(); textBox = null; sideKey = Signature(); if (Slot == null) WallSide(p); else if (!Doc.Has(Slot.Id)) EmptySide(p); else EditSide(p);
+            var p = Get<StackPanel>("Side"); p.Children.Clear(); refresh.Clear(); bar = null; status = null; textBox = null; sideKey = Signature(); if (Slot == null) WallSide(p); else if (!Doc.Has(Slot.Id)) EmptySide(p); else EditSide(p);
         }
         void WallSide(Panel p)
         {
-            if (OnPlates) { PlateSide(p); FillSide(p); SelectionSide(p); return; }
+            if (OnPlates) { PlateSide(p); FillSide(p); SelectionSide(p); return; } if (OnIcons) { IconSide(p); SelectionSide(p); return; }
             p.Children.Add(Label(Page.Info, "Dim", new Thickness(0, 0, 0, 14))); var add = Btn(L.T("Bilder hinzufügen"), () => PickImages(null), "Primary", L.T("Strg+I")); add.MinHeight = 36; add.Margin = new Thickness(0, 0, 4, 0); p.Children.Add(add);
             p.Children.Add(Label(L.T("Du kannst auch mehrere Dateien oder einen ganzen Ordner auf die Wand ziehen. Kacheln lassen sich untereinander tauschen."), "Dim", new Thickness(0, 10, 0, 0)));
             int have = Doc.Count(Page.Slots); if (Page.Category == Category.Loading) FillSide(p);
@@ -76,7 +76,7 @@ namespace RumbleStudio
         }
         void EmptySide(Panel p)
         {
-            p.Children.Add(Label(Slot.Note, "Dim", new Thickness(0, 0, 0, 14))); var add = Btn(L.T("Bild auswählen"), () => PickImages(Slot), "Primary", L.T("Strg+I")); add.MinHeight = 36; add.Margin = new Thickness(0, 0, 4, 0); p.Children.Add(add); p.Children.Add(Label(L.T("PNG, JPG, BMP, GIF, TIFF oder WebP. Strg+V fügt ein kopiertes Bild ein."), "Dim", new Thickness(0, 10, 0, 0)));
+            p.Children.Add(Label(Slot.Note, "Dim", new Thickness(0, 0, 0, 14))); var add = Btn(Slot.Id == "title" ? L.T("Bild oder Video auswählen") : L.T("Bild auswählen"), () => PickImages(Slot), "Primary", L.T("Strg+I")); add.MinHeight = 36; add.Margin = new Thickness(0, 0, 4, 0); p.Children.Add(add); p.Children.Add(Label(L.T("PNG, JPG, BMP, GIF, TIFF oder WebP. Strg+V fügt ein kopiertes Bild ein."), "Dim", new Thickness(0, 10, 0, 0))); if (Slot.Id == "title") p.Children.Add(Label(L.T("Videos gehen als MP4, WebM oder bewegtes GIF, bis 60 Sekunden und auf Wunsch mit Ton."), "Dim", new Thickness(0, 10, 0, 0)));
             if (Slot.IsCard && Slot.Id != "box" && Doc.Has("box")) { Rule(p); p.Children.Add(Btn(L.T("Motiv der Vorderseite übernehmen"), () => { Doc.Change(L.T("Übernehmen"), new[] { Slot.Id }, () => Doc.Put(Slot.Id, Doc.Get("box").Copy())); Open(Slot); })); p.Children.Add(Label(L.T("Danach kannst du den Ausschnitt hier unabhängig anpassen."), "Dim", new Thickness(0, 8, 0, 0))); }
         }
 
@@ -85,9 +85,10 @@ namespace RumbleStudio
             var m = Doc.Get(Slot.Id); var head = new DockPanel { Margin = new Thickness(0, -4, 0, 6) }; var tools = new StackPanel { Orientation = Orientation.Horizontal }; DockPanel.SetDock(tools, Dock.Right); tools.Children.Add(Btn(L.T("+ Bild"), () => PickImages(Slot), "Quiet", L.T("Bild als Ebene (Strg+I)"))); tools.Children.Add(Btn("+ Text", AddText, "Quiet", L.T("Textebene (T)"))); head.Children.Add(tools); var ht = Label(L.T("Ebenen"), "Head", new Thickness(0)); ht.VerticalAlignment = VerticalAlignment.Center; head.Children.Add(ht); p.Children.Add(head);
             foreach (var l in Enumerable.Reverse(m.Layers)) p.Children.Add(LayerRow(l));
             var cur = Stage.Current; if (cur != null) { var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(-4, 4, 0, 0) }; bar.Children.Add(Glyph("\uE74A", L.T("Nach vorn"), () => MoveLayer(1))); bar.Children.Add(Glyph("\uE74B", L.T("Nach hinten"), () => MoveLayer(-1))); bar.Children.Add(Glyph("\uE8C8", L.T("Verdoppeln (Strg+D)"), DuplicateLayer)); bar.Children.Add(Glyph("\uE74D", L.T("Entfernen (Entf)"), RemoveLayer)); p.Children.Add(bar); }
+            if (OnIcons) IconParts(p);
             if (cur != null) { Rule(p); if (cur.Kind == LayerKind.Image) ImageSide(p, cur); else TextSide(p, cur); }
-            Rule(p); p.Children.Add(Label(L.T("Hintergrund"), "Head", new Thickness(0, 0, 0, 8))); var seg = Segments("grund", new[] { L.T("Weichgezeichnet"), L.T("Farbe") }, () => { var q = Doc.Get(Slot.Id); return q != null && q.Backdrop == Backdrop.Color ? 1 : 0; }, i => Doc.Change(L.T("Hintergrund"), new[] { Slot.Id }, () => Doc.Get(Slot.Id).Backdrop = i == 1 ? Backdrop.Color : Backdrop.Blur)); p.Children.Add(seg);
-            if (m.Backdrop == Backdrop.Color) p.Children.Add(Colors(() => Doc.Get(Slot.Id).Color, c => Doc.Change(L.T("Hintergrund"), new[] { Slot.Id }, () => Doc.Get(Slot.Id).Color = c))); else p.Children.Add(Label(L.T("Sichtbar, wo das Bild die Fläche nicht füllt."), "Dim", new Thickness(0, 8, 0, 0)));
+            Rule(p); p.Children.Add(Label(L.T("Hintergrund"), "Head", new Thickness(0, 0, 0, 8))); var seg = Segments("grund", new[] { Slot.Clear ? L.T("Durchsichtig") : L.T("Weichgezeichnet"), L.T("Farbe") }, () => { var q = Doc.Get(Slot.Id); return q != null && q.Backdrop == Backdrop.Color ? 1 : 0; }, i => Doc.Change(L.T("Hintergrund"), new[] { Slot.Id }, () => Doc.Get(Slot.Id).Backdrop = i == 1 ? Backdrop.Color : Backdrop.Blur)); p.Children.Add(seg);
+            if (m.Backdrop == Backdrop.Color) p.Children.Add(Colors(() => Doc.Get(Slot.Id).Color, c => Doc.Change(L.T("Hintergrund"), new[] { Slot.Id }, () => Doc.Get(Slot.Id).Color = c))); else p.Children.Add(Label(Slot.Clear ? L.T("Wo dein Bild durchsichtig ist oder nicht hinreicht, bleibt auch das Icon durchsichtig.") : L.T("Sichtbar, wo das Bild die Fläche nicht füllt."), "Dim", new Thickness(0, 8, 0, 0)));
             if (OnPlates) PlateCopy(p);
         }
         UIElement LayerRow(Layer l)
@@ -105,16 +106,17 @@ namespace RumbleStudio
         }
         void ImageSide(Panel p, Layer l)
         {
+            if (l.Film != null) FilmSide(p, l);
             p.Children.Add(Label(L.T("Ausschnitt"), "Head", new Thickness(0, 0, 0, 8))); p.Children.Add(Segments("fit", new[] { L.T("Füllen"), L.T("Einpassen"), L.T("Strecken") }, () => Stage.Current == null ? 0 : (int)Stage.Current.Fit, i => LayerChange(L.T("Einpassung"), x => { x.Fit = (Fit)i; x.Scale = 1; x.X = x.Y = 0; if (i == 0) AutoCrop.Place(x, Slot.W, Slot.H); }))); Common(p, 6);
             var row = Row(Btn(L.T("90° drehen"), () => LayerChange(L.T("Drehen"), x => x.Angle = Stage.Norm(x.Angle + 90))), Btn(L.T("Spiegeln"), () => LayerChange(L.T("Spiegeln"), x => x.Flip = !x.Flip))); ((FrameworkElement)row).Margin = new Thickness(0, 10, 4, 0); p.Children.Add(row);
-            var row2 = Row(Btn(L.T("Motiv suchen"), () => LayerChange(L.T("Motiv suchen"), x => { x.Fit = Fit.Fill; x.Scale = 1; x.Angle = 0; AutoCrop.Place(x, Slot.W, Slot.H); }), null, L.T("Legt den Ausschnitt auf den auffälligsten Bildteil")), Btn(L.T("Ersetzen"), ReplaceImage)); ((FrameworkElement)row2).Margin = new Thickness(0, 6, 4, 0); p.Children.Add(row2);
+            var row2 = Row(Btn(L.T("Motiv suchen"), () => LayerChange(L.T("Motiv suchen"), x => { x.Fit = Fit.Fill; x.Scale = 1; x.Angle = 0; AutoCrop.Place(x, Slot.W, Slot.H); }), null, L.T("Legt den Ausschnitt auf den auffälligsten Bildteil")), Btn(L.T("Ersetzen"), ReplaceImage)); ((FrameworkElement)row2).Margin = new Thickness(0, 6, 4, 0); p.Children.Add(row2); if (l.Film == null) { var cut = Btn(L.T("Hintergrund entfernen"), CutBackground, null, L.T("Schneidet die Figur aus. Klappt am besten bei einer einzelnen Figur.")); cut.Margin = new Thickness(0, 6, 4, 0); p.Children.Add(cut); }
             Rule(p); var h = new DockPanel { Margin = new Thickness(0, -4, 0, 2) }; var reset = Btn(L.T("Zurücksetzen"), () => LayerChange(L.T("Korrektur zurücksetzen"), x => x.Adjust = new Adjust()), "Quiet"); DockPanel.SetDock(reset, Dock.Right); h.Children.Add(reset); var t = Label(L.T("Farbe und Schärfe"), "Head", new Thickness(0)); t.VerticalAlignment = VerticalAlignment.Center; h.Children.Add(t); p.Children.Add(h);
             AddSlider(p, L.T("Helligkeit"), -100, 100, 0, x => x.Adjust.Brightness, (x, v) => x.Adjust.Brightness = v, Sign); AddSlider(p, L.T("Kontrast"), -100, 100, 0, x => x.Adjust.Contrast, (x, v) => x.Adjust.Contrast = v, Sign); AddSlider(p, L.T("Sättigung"), -100, 100, 0, x => x.Adjust.Saturation, (x, v) => x.Adjust.Saturation = v, Sign); AddSlider(p, L.T("Wärme"), -100, 100, 0, x => x.Adjust.Warmth, (x, v) => x.Adjust.Warmth = v, Sign); AddSlider(p, L.T("Schärfe"), 0, 100, 0, x => x.Adjust.Sharpen, (x, v) => x.Adjust.Sharpen = v, Sign); AddSlider(p, L.T("Weichzeichner"), 0, 100, 0, x => x.Adjust.Blur, (x, v) => x.Adjust.Blur = v, Sign);
             int others = Page.Slots.Count(s => s != Slot && Doc.Has(s.Id)); if (others > 0) { var b = Btn(L.T("Look auf ") + (others == 1 ? L.T("das andere Motiv") : others + L.T(" andere Motive")) + L.T(" übertragen"), () => { var a = Stage.Current.Adjust.Clone(); var ids = Page.Slots.Where(s => s != Slot && Doc.Has(s.Id)).Select(s => s.Id).ToArray(); Doc.Change(L.T("Look übertragen"), ids, () => { foreach (var i in ids) foreach (var x in Doc.Get(i).Layers.Where(y => y.Kind == LayerKind.Image)) x.Adjust = a.Clone(); }); ShowToast(L.T("Übertragen auf ") + ids.Length + (ids.Length == 1 ? L.T(" Motiv.") : L.T(" Motive."))); }); b.Margin = new Thickness(0, 12, 4, 0); p.Children.Add(b); }
         }
         void ReplaceImage()
         {
-            var d = new Microsoft.Win32.OpenFileDialog { Title = L.T("Bild ersetzen"), Filter = L.T("Bilder|") + string.Join(";", kinds.Select(k => "*" + k)) }; if (d.ShowDialog(Window) != true) return; var a = ImageAsset.FromFile(d.FileName); if (Filter.Blocks(a)) { BlockedSheet(Filter.Message); return; } LayerChange(L.T("Bild ersetzen"), l => { l.Image = a; l.Name = a.Name; if (l.Fit == Fit.Fill) AutoCrop.Place(l, Slot.W, Slot.H); });
+            var d = new Microsoft.Win32.OpenFileDialog { Title = L.T("Bild ersetzen"), Filter = Slot.Id == "title" ? FilmPattern : L.T("Bilder|") + string.Join(";", kinds.Select(k => "*" + k)) }; if (d.ShowDialog(Window) != true) return; if (Slot.Id == "title" && Clip.Moves(d.FileName)) { var ignore = AddFilm(d.FileName); return; } var a = ImageAsset.FromFile(d.FileName); if (Filter.Blocks(a)) { BlockedSheet(Filter.Message); return; } Doc.Change(L.T("Bild ersetzen"), Icons.Both(new[] { Slot.Id }), () => { Icons.Fresh(Doc, Slot.Id); var l = Stage.Current; if (l == null) return; l.Film = null; l.Image = a; l.Name = a.Name; if (l.Fit == Fit.Fill) AutoCrop.Place(l, Slot.W, Slot.H); });
         }
         void TextSide(Panel p, Layer l)
         {
@@ -145,7 +147,7 @@ namespace RumbleStudio
         }
 
         void MoveLayer(int d) { Doc.Change(L.T("Reihenfolge"), new[] { Slot.Id }, () => { var m = Doc.Get(Slot.Id); var l = Stage.Current; int i = m.Layers.IndexOf(l), j = Math.Max(0, Math.Min(m.Layers.Count - 1, i + d)); m.Layers.RemoveAt(i); m.Layers.Insert(j, l); }); }
-        public void DuplicateLayer() { if (Slot == null || Stage.Current == null) return; var c = Stage.Current.Copy(); c.X += 0.04; c.Y += 0.04; Doc.Change(L.T("Verdoppeln"), new[] { Slot.Id }, () => { var m = Doc.Get(Slot.Id); m.Layers.Insert(m.Layers.IndexOf(Stage.Current) + 1, c); Stage.Selected = c.Id; }); BuildSide(); }
+        public void DuplicateLayer() { if (Slot == null || Stage.Current == null || Stage.Current.Film != null) return; var c = Stage.Current.Copy(); c.X += 0.04; c.Y += 0.04; Doc.Change(L.T("Verdoppeln"), new[] { Slot.Id }, () => { var m = Doc.Get(Slot.Id); m.Layers.Insert(m.Layers.IndexOf(Stage.Current) + 1, c); Stage.Selected = c.Id; }); BuildSide(); }
         public void RemoveLayer() { if (Slot == null || Stage.Current == null) return; Doc.Change(L.T("Entfernen"), new[] { Slot.Id }, () => Doc.Get(Slot.Id).Layers.Remove(Stage.Current)); BuildSide(); }
     }
 }

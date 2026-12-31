@@ -73,6 +73,20 @@ namespace RumbleStudio
             string key = slot.W + "x" + slot.H + "\n" + m.Look; bool bad; if (known.TryGetValue(key, out bad)) return bad; bool wide = slot.W > slot.H * 3;
             var img = Painter.Thumb(slot, m, wide ? 960 : 480, 480); int w = img.PixelWidth, h = img.PixelHeight; var px = Pixels.FromBitmap(img); return known[key] = Bad(px, w, h) || wide && Pieces(px, w, h);
         }
+        /// <summary>Ein einzelnes Videobild, verkleinert wie jedes andere Bild auch.</summary>
+        public static bool Blocks(byte[] px, int w, int h) { double s = Math.Min(1, 480.0 / Math.Max(w, h)); int nw = Math.Max(1, (int)Math.Round(w * s)), nh = Math.Max(1, (int)Math.Round(h * s)); return Bad(Pixels.Resize(px, w, h, nw, nh), nw, nh); }
+        /// <summary>
+        /// Urteil über ein Videobild: 0 erlaubt, 1 gesperrt, 2 gesperrt und eindeutig.
+        /// Gemessen an einem harmlosen Video mit vielen Fehlalarmen: dort bleibt der Foto-Erkenner unter 0,9 und „ab 18“ unter 0,4. Darüber gilt es als eindeutig.
+        /// </summary>
+        public static int Judge(byte[] px, int w, int h)
+        {
+            double s = Math.Min(1, 480.0 / Math.Max(w, h)); int nw = Math.Max(1, (int)Math.Round(w * s)), nh = Math.Max(1, (int)Math.Round(h * s)); px = Pixels.Resize(px, w, h, nw, nh); var p = Score(px, nw, nh); if (!(p[3] + p[4] < SurePhoto && p[1] + p[3] + p[4] < SureAll)) return 2;
+            var a = ScoreAnime(px, nw, nh); if (!(a[2] < SureAnime)) return 2; return Bad(p) || BadAnime(a, p[1] + p[3] + p[4]) ? 1 : 0;
+        }
+        public const float SurePhoto = 0.93f, SureAll = 0.95f, SureAnime = 0.6f;
+        /// <summary>Muss zusätzlich zum Videobild auch das fertige Motiv geprüft werden? Dieselbe Regel wie bei Bildern.</summary>
+        public static bool NeedsWhole(Slot slot, Motif m) { var pics = m.Layers.Where(l => l.Visible && l.Opacity > 0 && l.Image != null).ToArray(); return !(pics.Length == 1 && Upright(pics[0]) && Share(pics[0], slot.W, slot.H) >= 0.2); }
         /// <summary>Sehr breite Streifen würden für die Erkenner stark gestaucht. Deshalb zählt zusätzlich jedes Stück für sich, mit Überlappung.</summary>
         static bool Pieces(byte[] px, int w, int h)
         {

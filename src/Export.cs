@@ -16,10 +16,10 @@ namespace RumbleStudio
             if (doc.Has(s.Slots[position].Id)) return s.Slots[position];
             var used = s.Slots.Where(x => doc.Has(x.Id)).ToArray(); return used.Length == 0 ? null : used[position % used.Length];
         }
-        /// <summary>Kartenteile erben das Motiv der Vorderseite, die Vorderseite notfalls das der Rückseite.</summary>
+        /// <summary>Inventar und Rückseite erben das Motiv der Vorderseite.</summary>
         public static Slot CardSource(string part, Document doc)
         {
-            foreach (var id in part == "back" ? new[] { "back", "box" } : part == "hud" ? new[] { "hud", "box", "back" } : new[] { "box", "back" }) if (doc.Has(id)) return Catalog.Find(id);
+            foreach (var id in part == "hud" ? new[] { "hud", "box" } : new[] { "box" }) if (doc.Has(id)) return Catalog.Find(id);
             return null;
         }
         public static List<TextureTemplate> TexturesFor(Category c, Document doc)
@@ -30,7 +30,7 @@ namespace RumbleStudio
             if (c == Category.Card)
             {
                 set.Add(Catalog.Texture("T_ui_HUD_Su011"));
-                if (doc.Has("box") || doc.Has("back")) foreach (var n in new[] { "T_Su011_Item_D", "T_Su011_Item_ColorMask", "T_ef_Rainbow_Supply" }) set.Add(Catalog.Texture(n));
+                if (doc.Has("box")) foreach (var n in new[] { "T_Su011_Item_D", "T_Su011_Item_ColorMask", "T_ef_Rainbow_Supply" }) set.Add(Catalog.Texture(n));
             }
             return Catalog.Textures.Where(set.Contains).ToList();
         }
@@ -56,6 +56,7 @@ namespace RumbleStudio
                 Pixels.Over(sheet, CardParts.SheetFrame); return sheet;
             }
             if (t.Group == 4) { var s = Catalog.In(Category.Plate).First(x => x.Textures[0] == t); return Plates.Corners(Painter.Render(s, doc.Get(s.Id), W, H), W, H); }
+            if (t.Group == 5) { var s = Catalog.In(Category.Icon).First(x => x.Textures[0] == t); return Icons.Bleed(Painter.Render(s, doc.Get(s.Id), W, H), W, H); }
             if (Catalog.Fixed.ContainsKey(t)) return null;
             return Poster(t, doc);
         }
@@ -108,7 +109,7 @@ namespace RumbleStudio
             if (slot.IsCard)
             {
                 if (slot.Id == "hud") return Pixels.ToBitmap(tex, 256, 256);
-                bool back = slot.Id == "back"; var c = Pixels.Crop(tex, t.Width, new Int32Rect(back ? 256 : 0, 151, 256, 360)); return Pixels.ToBitmap(back ? Pixels.Orient(c, 256, 360, 0, true) : c, 256, 360);
+                return Pixels.ToBitmap(Pixels.Crop(tex, t.Width, new Int32Rect(0, 151, 256, 360)), 256, 360);
             }
             if (slot.Category == Category.Title) return Pixels.ToBitmap(Pixels.Crop(tex, t.Width, TitleArea), TitleArea.Width, TitleArea.Height);
             if (slot.Surface == null) return Pixels.ToBitmap(tex, t.Width, t.Height);
@@ -121,24 +122,25 @@ namespace RumbleStudio
         public static GameView Game(Slot slot, Document doc)
         {
             var t = slot.Id == "hud" ? Catalog.Texture("T_ui_HUD_Su011") : slot.Surface != null ? slot.Surface.Main : slot.Textures[0]; var px = Compose(t, doc);
-            var enc = BlockCodec.Encode(px, t.Width, t.Height, t.Format); if (t.Group == 2) CardParts.RestoreFrame(slot.Id == "hud", 0, enc);
+            var enc = t.Group == 5 ? Icons.Pack(px, t.Width, t.Height, t.Format) : BlockCodec.Encode(px, t.Width, t.Height, t.Format); if (t.Group == 2) CardParts.RestoreFrame(slot.Id == "hud", 0, enc);
             var dec = BlockCodec.Decode(enc, 0, t.Width, t.Height, t.Format); return new GameView { Image = View(slot, dec, t), Format = t.Format, W = t.Width, H = t.Height, Psnr = Pixels.Psnr(px, dec) };
         }
     }
 
-    class TextureResult { public TextureTemplate Texture; public double Psnr = double.NaN; public BitmapSource Thumb; public string Problem; }
-    class PakResult { public string Path; public Category? Category; public long Bytes; public List<TextureResult> Textures = new List<TextureResult>(); public List<string> Unknown = new List<string>(); }
+    /// <summary>Other: mit einem anderen Programm gemacht, aber lesbar.</summary>
+    class TextureResult { public TextureTemplate Texture; public double Psnr = double.NaN; public BitmapSource Thumb; public string Problem; public bool Other; }
+    class PakResult { public string Path; public Category? Category; public long Bytes; public bool Film; public List<TextureResult> Textures = new List<TextureResult>(); public List<string> Unknown = new List<string>(); }
 
     static class Exporter
     {
-        public static readonly string[] Names = { L.T("Ladebilder"), L.T("Titelbild"), L.T("Karte"), L.T("Poster"), L.T("Namensschilder") };
+        public static readonly string[] Names = { L.T("Ladebilder"), L.T("Titelbild"), L.T("Karte"), L.T("Poster"), L.T("Namensschilder"), L.T("Charakter-Icons") };
 
         static void Fill(TextureTemplate t, byte[] px, byte[] exp, byte[] bulk)
         {
             int w = t.Width, h = t.Height;
             for (int k = 0; k < t.Mips.Length; k++)
             {
-                var m = t.Mips[k]; var data = BlockCodec.Encode(px, w, h, t.Format); if (data.Length != m.Length) throw new InvalidDataException(t.ShortName + L.T(": Die Texturgröße passt nicht zur Vorlage."));
+                var m = t.Mips[k]; var data = t.Group == 5 ? Icons.Pack(px, w, h, t.Format) : BlockCodec.Encode(px, w, h, t.Format); if (data.Length != m.Length) throw new InvalidDataException(t.ShortName + L.T(": Die Texturgröße passt nicht zur Vorlage."));
                 if (t.Group == 2) CardParts.RestoreFrame(t.ShortName == "T_ui_HUD_Su011", k, data);
                 Buffer.BlockCopy(data, 0, m.Inline ? exp : bulk, m.Offset, data.Length); if (k + 1 < t.Mips.Length) { px = BlockCodec.Half(px, w, h); w = Math.Max(1, w / 2); h = Math.Max(1, h / 2); }
             }
@@ -148,6 +150,8 @@ namespace RumbleStudio
         /// <summary>Baut ein Paket. Muss auf einem STA-Thread laufen.</summary>
         public static Dictionary<TextureTemplate, double> Build(Stream output, Category c, Document doc, Action<int, int, string> progress)
         {
+            if (c == Category.Title && FilmExport.Of(doc) != null) { FilmExport.Build(output, doc, progress == null ? (Action<double, string>)null : (p, t) => progress((int)(p * 1000), 1000, t)); return new Dictionary<TextureTemplate, double>(); }
+            if (c == Category.Icon) doc = Icons.Complete(doc.Snapshot());
             Filter.Demand(doc, Catalog.In(c)); var list = Composer.TexturesFor(c, doc); if (list.Count == 0) throw new InvalidDataException(L.T("In diesem Bereich liegt noch kein Bild.")); var quality = new Dictionary<TextureTemplate, double>(); var w = new PakWriter(output); int n = 0;
             byte[] lastPx = null; Slot lastSlot = null; var same = new Dictionary<string, Tuple<byte[], double>>(); var plates = c == Category.Plate ? Catalog.In(c).ToDictionary(s => s.Textures[0]) : null;
             foreach (var t in list.OrderBy(x => c == Category.Loading ? System.Text.RegularExpressions.Regex.Match(x.Name, @"\d+").Value : ""))
@@ -176,6 +180,22 @@ namespace RumbleStudio
             w.Finish(list[0].Mount); return quality;
         }
 
+        static bool Same(TextureTemplate t, byte[] head, byte[] exp, byte[] bulk) { return exp != null && exp.Length == t.ExpLength && bulk.Length == t.BulkLength && head.SequenceEqual(t.Header); }
+        /// <summary>Pixel einer Textur aus einem Paket, egal mit welchem Programm es gemacht wurde. null, wenn sie fehlt oder nicht lesbar ist.</summary>
+        static byte[] From(PakReader pak, TextureTemplate t)
+        {
+            var u = pak.Find(t.FullPath + ".uasset"); var e = pak.Find(t.FullPath + ".uexp"); var b = pak.Find(t.FullPath + ".ubulk"); if (u == null || e == null) return null;
+            var exp = pak.Read(e); var bulk = b == null ? new byte[0] : pak.Read(b); return Same(t, pak.Read(u), exp, bulk) ? Top(t, exp, bulk) : Foreign.Read(t, exp, bulk);
+        }
+        /// <summary>Welche Textur das Bild eines Platzes trägt. Bei Ladebildern reicht zur Not die kleinere.</summary>
+        static IEnumerable<TextureTemplate> Carriers(Slot s) { return s.Id == "hud" ? new[] { Catalog.Texture("T_ui_HUD_Su011") } : s.Surface != null ? new[] { s.Surface.Main } : s.Category == Category.Loading ? s.Textures : new[] { s.Textures[0] }; }
+        /// <summary>Plätze, deren Bild sich aus dem Paket holen lässt. Das Inventarbild der Karte zählt nur, wenn die Karte selbst fehlt.</summary>
+        public static Slot[] SlotsIn(PakResult r)
+        {
+            var good = new HashSet<TextureTemplate>(r.Textures.Where(t => t.Problem == null).Select(t => t.Texture)); bool card = good.Contains(Catalog.Texture("T_Su011_Item_D"));
+            return Catalog.Slots.Where(s => !(s.Id == "hud" && card) && !(r.Film && s.Id == "title") && Carriers(s).Any(good.Contains)).ToArray();
+        }
+
         /// <summary>Öffnet ein Paket neu von der Platte, prüft alles und entpackt die Texturen zur Ansicht.</summary>
         public static PakResult Inspect(string path, int thumb)
         {
@@ -188,30 +208,34 @@ namespace RumbleStudio
                     var u = pak.Find(t.FullPath + ".uasset"); if (u == null) continue; var e = pak.Find(t.FullPath + ".uexp"); var b = pak.Find(t.FullPath + ".ubulk"); seen.Add(u); if (e != null) seen.Add(e); if (b != null) seen.Add(b);
                     var r = new TextureResult { Texture = t }; res.Textures.Add(r); if (res.Category == null) res.Category = (Category)t.Group;
                     var head = pak.Read(u); var exp = e == null ? null : pak.Read(e); var bulk = b == null ? new byte[0] : pak.Read(b);
-                    if (exp == null || exp.Length != t.ExpLength || bulk.Length != t.BulkLength) r.Problem = L.T("Andere Größe als die Vorlage"); else if (!head.SequenceEqual(t.Header)) r.Problem = L.T("Anderer Dateikopf");
-                    if (exp != null && exp.Length == t.ExpLength && bulk.Length == t.BulkLength && thumb > 0)
+                    byte[] px = null; if (Same(t, head, exp, bulk)) { if (thumb > 0) px = Top(t, exp, bulk); } else { px = Foreign.Read(t, exp, bulk); if (px == null) r.Problem = L.T("Nicht lesbar"); else r.Other = true; }
+                    if (px != null && thumb > 0)
                     {
-                        if (t.ShortName == "T_ui_S1S2_Title_BG") { var v = Composer.TitleArea; int tw = Math.Min(thumb, 1920); r.Thumb = Pixels.ToBitmap(Pixels.Resize(Pixels.Crop(Top(t, exp, bulk), t.Width, v), v.Width, v.Height, tw, tw * 9 / 16), tw, tw * 9 / 16); continue; }
-                        var px = Top(t, exp, bulk); if (px == null) continue; double s = Math.Min(1, (double)thumb / Math.Max(t.Width, t.Height)); int w = Math.Max(1, (int)(t.Width * s)), h = Math.Max(1, (int)(t.Height * s)); r.Thumb = Pixels.ToBitmap(Pixels.Resize(px, t.Width, t.Height, w, h), w, h);
+                        if (t.ShortName == "T_ui_S1S2_Title_BG") { var v = Composer.TitleArea; int tw = Math.Min(thumb, 1920); r.Thumb = Pixels.ToBitmap(Pixels.Resize(Pixels.Crop(px, t.Width, v), v.Width, v.Height, tw, tw * 9 / 16), tw, tw * 9 / 16); continue; }
+                        double s = Math.Min(1, (double)thumb / Math.Max(t.Width, t.Height)); int w = Math.Max(1, (int)(t.Width * s)), h = Math.Max(1, (int)(t.Height * s)); r.Thumb = Pixels.ToBitmap(Pixels.Resize(px, t.Width, t.Height, w, h), w, h);
                     }
                 }
-                foreach (var e in pak.Entries.Where(x => !seen.Contains(x))) { pak.Read(e); res.Unknown.Add(e.Name); }
+                foreach (var e in pak.Entries.Where(x => !seen.Contains(x))) { pak.Read(e); if (TitleFilm.Owns(e.Name) && pak.Entries.Any(x => x.Name.EndsWith(TitleFilm.New + ".usm"))) res.Film = true; else res.Unknown.Add(e.Name); }
             }
             return res;
         }
         /// <summary>Holt die Bilder aus einem Paket zurück auf ihre Plätze.</summary>
         public static Document Recover(string path)
         {
-            var doc = new Document();
+            var doc = new Document(); TextureTemplate last = null; byte[] tex = null;
             using (var pak = new PakReader(path))
                 foreach (var slot in Catalog.Slots)
                 {
-                    var t = slot.Surface != null ? slot.Surface.Main : slot.Textures[0]; if (slot.IsCard) continue; var e = pak.Find(t.FullPath + ".uexp"); var b = pak.Find(t.FullPath + ".ubulk"); if (e == null) continue;
-                    var exp = pak.Read(e); var bulk = b == null ? new byte[0] : pak.Read(b); if (exp.Length != t.ExpLength || bulk.Length != t.BulkLength) continue;
-                    var px = Top(t, exp, bulk); if (px == null) continue; for (int i = 3; i < px.Length; i += 4) px[i] = 255; bool title = slot.Category == Category.Title; var vis = Composer.TitleArea; int full = title ? (int)Math.Round(1080.0 / vis.Height * vis.Width / 1920 * t.Height * 1920 / t.Width) : 0; var img = title ? Pixels.ToBitmap(Pixels.Resize(px, t.Width, t.Height, 1920, full), 1920, full) : Composer.View(slot, px, t); var ms = new MemoryStream(); var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(img)); enc.Save(ms);
-                    var m = new Motif(); m.Layers.Add(new Layer { Kind = LayerKind.Image, Name = slot.Title + ".png", Image = ImageAsset.FromBytes(slot.Title + ".png", ms.ToArray()), Fit = title ? Fit.Fill : Fit.Stretch, Scale = title ? 1920.0 / vis.Width : 1 }); doc.Put(slot.Id, m);
+                    if (slot.Id == "hud" && doc.Has("box")) continue; byte[] px = null; TextureTemplate t = null;
+                    foreach (var c in Carriers(slot)) { if (c != last) { tex = From(pak, c); last = c; } if (tex == null) continue; t = c; px = (byte[])tex.Clone(); break; }
+                    if (px == null) continue; if (!slot.Clear) for (int i = 3; i < px.Length; i += 4) px[i] = 255; bool title = slot.Category == Category.Title; var vis = Composer.TitleArea; BitmapSource img;
+                    if (title) { int full = (int)Math.Round(1080.0 / vis.Height * vis.Width / 1920 * t.Height * 1920 / t.Width); img = Pixels.ToBitmap(Pixels.Resize(px, t.Width, t.Height, 1920, full), 1920, full); }
+                    else if (slot.IsCard) { var a = slot.Id == "box" ? CardParts.Front : CardParts.Icon; var part = Pixels.Crop(px, t.Width, a); img = Pixels.ToBitmap(part, a.Width, a.Height); }
+                    else img = Composer.View(slot, px, t);
+                    var ms = new MemoryStream(); var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(img)); enc.Save(ms);
+                    var m = new Motif(); m.Layers.Add(new Layer { Kind = LayerKind.Image, Name = slot.Title + ".png", Image = ImageAsset.FromBytes(slot.Title + ".png", ms.ToArray()), Fit = title || slot.Clear ? Fit.Fill : Fit.Stretch, Scale = title ? 1920.0 / vis.Width : 1 }); doc.Put(slot.Id, m);
                 }
-            return doc;
+            return Icons.Tidy(doc);
         }
         static readonly string[] gameWords = { "my hero ultra rumble", "herovsgame", "easyanticheat", "steamapps", "\\paks", "~mods" };
         public static void CheckTarget(string path)

@@ -40,11 +40,12 @@ namespace RumbleStudio
         public void NewProject() { IfClean(() => { Doc.Reset(null, null); DropBackup(); Show(Page); }); }
         public void OpenProject(string path)
         {
-            IfClean(() =>
+            if (path == null)
             {
-                if (path == null) { var d = new Microsoft.Win32.OpenFileDialog { Title = L.T("Projekt öffnen"), Filter = L.T("Projekte|*.motiv;*.rumble") }; if (d.ShowDialog(Window) != true) return; path = d.FileName; }
-                Guard(() => LoadProject(path, false));
-            });
+                var d = new Microsoft.Win32.OpenFileDialog { Title = L.T("Projekt oder Mod öffnen"), Filter = L.T("Projekte und Mods|*.motiv;*.rumble;*.pak"), Multiselect = true }; if (d.ShowDialog(Window) != true) return;
+                var mods = d.FileNames.Where(IsMod).ToArray(); if (mods.Length > 0) { var ignore = OpenMods(mods); return; } path = d.FileName;
+            }
+            IfClean(() => Guard(() => LoadProject(path, false)));
         }
         public void LoadProject(string path, bool recovered)
         {
@@ -76,27 +77,27 @@ namespace RumbleStudio
         // ---------- Export ----------
         public void ExportSheet()
         {
-            Doc.Commit(null); var p = OpenSheet(L.T("Als PAK exportieren"), 520, CloseSheet); p.Children.Add(Label(L.T("Jeder Bereich wird eine eigene Datei. Danach öffnet RumbleStudio jede Datei noch einmal und prüft sie."), "Dim", new Thickness(0, 0, 0, 14))); var picks = new List<Tuple<Category, CheckBox>>(); Button go = null;
+            StopFilm(); Doc.Commit(null); var p = OpenSheet(L.T("Als PAK exportieren"), 520, CloseSheet); p.Children.Add(Label(L.T("Jeder Bereich wird eine eigene Datei. Danach öffnet RumbleStudio jede Datei noch einmal und prüft sie."), "Dim", new Thickness(0, 0, 0, 14))); var picks = new List<Tuple<Category, CheckBox>>(); Button go = null;
             Action update = () => { int n = picks.Count(x => x.Item2.IsChecked == true); if (go != null) { go.Content = n == 1 ? L.T("1 PAK speichern") : L.F("{0} PAKs speichern", n); go.IsEnabled = n > 0; } };
-            foreach (Category c in Enum.GetValues(typeof(Category))) { int n = Doc.Count(Catalog.In(c)); if (n == 0) continue; var d = new DockPanel(); var t = new TextBlock { Text = c == Category.Card || c == Category.Title ? "" : n + (n == 1 ? L.T(" Motiv") : L.T(" Motive")), HorizontalAlignment = HorizontalAlignment.Right }; t.SetResourceReference(TextBlock.ForegroundProperty, "DimInk"); DockPanel.SetDock(t, Dock.Right); d.Children.Add(t); d.Children.Add(new TextBlock { Text = Exporter.Names[(int)c] }); var b = new CheckBox { Content = d, IsChecked = true, Height = 34, HorizontalContentAlignment = HorizontalAlignment.Stretch }; b.Click += (s, e) => update(); picks.Add(Tuple.Create(c, b)); p.Children.Add(b); }
+            foreach (Category c in Enum.GetValues(typeof(Category))) { int n = Doc.Count(Catalog.In(c).Where(s => s.Parent == null)); if (n == 0) continue; var d = new DockPanel(); var t = new TextBlock { Text = c == Category.Title && CurrentFilm != null ? "Video, " + Clock(CurrentFilm.Seconds) : c == Category.Card || c == Category.Title ? "" : n + (n == 1 ? L.T(" Motiv") : L.T(" Motive")), HorizontalAlignment = HorizontalAlignment.Right }; t.SetResourceReference(TextBlock.ForegroundProperty, "DimInk"); DockPanel.SetDock(t, Dock.Right); d.Children.Add(t); d.Children.Add(new TextBlock { Text = Exporter.Names[(int)c] }); var b = new CheckBox { Content = d, IsChecked = true, Height = 34, HorizontalContentAlignment = HorizontalAlignment.Stretch }; b.Click += (s, e) => update(); picks.Add(Tuple.Create(c, b)); p.Children.Add(b); }
             var bare = EmptySurfaces(Doc); if (bare.Length > 0 && bare.Length < Catalog.Surfaces.Count) p.Children.Add(Label(L.T("Poster ohne eigenes Motiv bleiben im Spiel original: ") + string.Join(", ", bare.Select(s => s.Name)) + ".", "Dim", new Thickness(0, 8, 0, 0)));
             p.Children.Add(Label(L.T("Zielordner"), "Dim", new Thickness(0, 14, 0, 6))); var row = new DockPanel(); var folder = new TextBox { Text = exportFolder, IsReadOnly = true }; var change = Btn(L.T("Ändern"), () => { using (var f = new System.Windows.Forms.FolderBrowserDialog { SelectedPath = exportFolder, Description = L.T("Ordner außerhalb des Spiels wählen") }) if (f.ShowDialog() == System.Windows.Forms.DialogResult.OK) { Exporter.CheckTarget(Path.Combine(f.SelectedPath, "x.pak")); exportFolder = folder.Text = f.SelectedPath; SaveSettings(); } }); change.Margin = new Thickness(8, 0, 0, 0); DockPanel.SetDock(change, Dock.Right); row.Children.Add(change); row.Children.Add(folder); p.Children.Add(row);
             p.Children.Add(Label(L.T("My Hero Ultra Rumble untersagt Änderungen am Spiel. Mods können zu einer Kontosperre führen. RumbleStudio installiert nichts."), "Dim", new Thickness(0, 14, 0, 0))); go = Btn("", () => { var ignore = RunExport(picks.Where(x => x.Item2.IsChecked == true).Select(x => x.Item1).ToArray(), exportFolder); }, "Primary"); update(); Actions(p, Btn(L.T("Abbrechen"), CloseSheet), go);
         }
         public async Task<List<PakResult>> RunExport(Category[] cats, string folder)
         {
-            var p = OpenSheet(L.T("Export läuft"), 520, null); var note = Label(L.T("Texturen werden berechnet …"), "Dim", new Thickness(0, 0, 0, 12)); p.Children.Add(note); var track = new Grid { Height = 4 }; var bg = new Rectangle(); bg.SetResourceReference(Shape.FillProperty, "Lifted"); var bar = new Rectangle { HorizontalAlignment = HorizontalAlignment.Left, Width = 0 }; bar.SetResourceReference(Shape.FillProperty, "Paper"); track.Children.Add(bg); track.Children.Add(bar); p.Children.Add(track);
-            exporting = true; var snap = Doc.Snapshot(); var results = new List<PakResult>(); string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss"), current = null; var clock = Stopwatch.StartNew(); double total = cats.Sum(c => Composer.TexturesFor(c, snap).Count), before = 0;
+            StopFilm(); halt = false; var p = OpenSheet(L.T("Export läuft"), 520, null); var film = cats.Contains(Category.Title) ? CurrentFilm : null; if (film != null) { film = film.Clone(); p.Children.Add(Label(L.T("Ein Video umzuwandeln dauert ein paar Minuten."), "Dim", new Thickness(0, 0, 0, 8))); Actions(p, Btn(L.T("Abbrechen"), () => halt = true)); } var note = Label(L.T("Texturen werden berechnet …"), "Dim", new Thickness(0, 0, 0, 12)); p.Children.Add(note); var track = new Grid { Height = 4 }; var bg = new Rectangle(); bg.SetResourceReference(Shape.FillProperty, "Lifted"); var line = new Rectangle { HorizontalAlignment = HorizontalAlignment.Left, Width = 0 }; line.SetResourceReference(Shape.FillProperty, "Paper"); track.Children.Add(bg); track.Children.Add(line); p.Children.Add(track);
+            exporting = true; var snap = Doc.Snapshot(); var results = new List<PakResult>(); string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss"), current = null; var clock = Stopwatch.StartNew(); double total = 1, before = 0;
             try
             {
-                current = L.T("Bildfilter"); note.Text = L.T("Motive werden geprüft …"); await RenderThread.Heavy(() => { Filter.Demand(snap, cats.SelectMany(Catalog.In)); return true; });
+                current = L.T("Bildfilter"); note.Text = L.T("Motive werden geprüft …"); await RenderThread.Heavy(() => { if (cats.Contains(Category.Icon)) Icons.Complete(snap); Filter.Demand(snap, cats.SelectMany(Catalog.In)); return true; }); total = cats.Sum(c => Composer.TexturesFor(c, snap).Count);
                 foreach (var c in cats)
                 {
                     current = Exporter.Names[(int)c]; string path = Path.Combine(folder, "RumbleStudio-" + current.Replace(' ', '-') + "-" + stamp + "-WindowsNoEditor_P.pak"); Exporter.CheckTarget(path); double b0 = before;
                     var r = await RenderThread.Heavy(() =>
                     {
-                        Dictionary<TextureTemplate, double> q = null; ProjectFile.WriteSafely(path, s => q = Exporter.Build(s, c, snap, (i, n, name) => Window.Dispatcher.BeginInvoke(new Action(() => { note.Text = current + ": " + name; bar.Width = 520 * Math.Min(1, (b0 + i) / total); }))));
-                        Window.Dispatcher.BeginInvoke(new Action(() => note.Text = current + L.T(": Datei wird geprüft …"))); var x = Exporter.Inspect(path, 300); foreach (var t in x.Textures) { double v; if (q.TryGetValue(t.Texture, out v)) t.Psnr = v; } if (x.Unknown.Count > 0 || x.Textures.Any(t => t.Problem != null) || x.Textures.Count != Composer.TexturesFor(c, snap).Count) throw new InvalidDataException(L.T("Die Prüfung der fertigen Datei ist fehlgeschlagen.")); return x;
+                        Dictionary<TextureTemplate, double> q = null; ProjectFile.WriteSafely(path, s => q = Exporter.Build(s, c, snap, (i, n, name) => { if (halt) throw new OperationCanceledException(); int size = Composer.TexturesFor(c, snap).Count; Window.Dispatcher.BeginInvoke(new Action(() => { note.Text = current + ": " + name; line.Width = 520 * Math.Min(1, (b0 + (double)i / n * size) / total); })); }));
+                        Window.Dispatcher.BeginInvoke(new Action(() => note.Text = current + L.T(": Datei wird geprüft …"))); var x = Exporter.Inspect(path, 300); foreach (var t in x.Textures) { double v; if (q.TryGetValue(t.Texture, out v)) t.Psnr = v; } if (x.Unknown.Count > 0 || x.Textures.Any(t => t.Problem != null || t.Other) || x.Textures.Count != Composer.TexturesFor(c, snap).Count) throw new InvalidDataException(L.T("Die Prüfung der fertigen Datei ist fehlgeschlagen.")); if (c == Category.Title && film != null) { FilmExport.Verify(path, film); foreach (var t in x.Textures) { t.Thumb = null; if (t.Texture.IsArt) t.Thumb = Painter.Thumb(Catalog.Find("title"), snap.Get("title"), 300, 169); } } return x;
                     });
                     results.Add(r); before += Composer.TexturesFor(c, snap).Count;
                 }
@@ -104,44 +105,66 @@ namespace RumbleStudio
             }
             catch (Exception e)
             {
-                if (e.Data.Contains("gesperrt")) { BlockedSheet(e.Message); return results; }
+                if (e is OperationCanceledException) { CloseSheet(); ShowToast(L.T("Export abgebrochen")); return results; } if (e.Data.Contains("gesperrt")) { BlockedSheet(e.Message); return results; }
                 p = OpenSheet(L.T("Export abgebrochen"), 480, CloseSheet); p.Children.Add(Label(current + ": " + e.Message, "Dim", new Thickness(0))); if (results.Count > 0) p.Children.Add(Label(L.T("Bereits fertig: ") + string.Join(", ", results.Select(r => Path.GetFileName(r.Path))), "Dim", new Thickness(0, 10, 0, 0))); Actions(p, Btn(L.T("Schließen"), CloseSheet, "Primary"));
             }
-            finally { exporting = false; }
+            finally { exporting = false; CheckFilm(); }
             return results;
         }
         static string Size(long b) { return b > 1 << 20 ? (b / 1048576.0).ToString("0.0") + " MB" : b / 1024 + " KB"; }
         void Report(List<PakResult> all, double secs, string folder)
         {
-            var p = OpenSheet(all.Count == 1 ? L.T("1 PAK erstellt und geprüft") : all.Count + L.T(" PAKs erstellt und geprüft"), 640, CloseSheet); p.Children.Add(Label(all.Sum(r => r.Textures.Count) + L.T(" Texturen in ") + secs.ToString("0.0") + L.T(" Sekunden. Die Bilder unten stammen aus den fertigen Dateien."), "Dim", new Thickness(0, 0, 0, 6))); foreach (var r in all) ResultBlock(p, r);
+            var p = OpenSheet(all.Count == 1 ? L.T("1 PAK erstellt und geprüft") : all.Count + L.T(" PAKs erstellt und geprüft"), 640, CloseSheet); p.Children.Add(Label(all.All(r => r.Film) ? L.F("Fertig nach {0} Sekunden. Teste die Mod im Spiel, bevor du sie weitergibst.", secs.ToString("0")) : all.Sum(r => r.Textures.Count) + L.T(" Texturen in ") + secs.ToString("0.0") + L.T(" Sekunden. Die Bilder unten stammen aus den fertigen Dateien."), "Dim", new Thickness(0, 0, 0, 6))); foreach (var r in all) ResultBlock(p, r);
             Actions(p, Btn(L.T("Ordner öffnen"), () => Process.Start("explorer.exe", "/select,\"" + all[0].Path + "\"")), Btn(L.T("Fertig"), CloseSheet, "Primary"));
         }
-        void ResultBlock(Panel p, PakResult r)
+        void ResultBlock(Panel p, PakResult r, int show = 24)
         {
-            var h = new TextBlock { Text = Path.GetFileName(r.Path), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 2), TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = r.Path }; p.Children.Add(h); var q = r.Textures.Where(t => !double.IsNaN(t.Psnr) && t.Psnr < 98).Select(t => t.Psnr).ToArray(); p.Children.Add(Label(Size(r.Bytes) + ", " + (r.Textures.Count == 1 ? L.T("1 Textur") : r.Textures.Count + L.T(" Texturen")) + (r.Textures.Any(t => !double.IsNaN(t.Psnr)) ? q.Length > 0 ? L.T(", Bildtreue ") + q.Min().ToString("0") + (q.Length > 1 ? L.T(" bis ") + q.Max().ToString("0") : "") + " dB" : L.T(", verlustfrei") : ""), "Dim", new Thickness(0, 0, 0, 8)));
-            var art = r.Textures.Where(t => t.Thumb != null && t.Texture.IsArt).ToArray(); int extra = r.Textures.Count(t => !t.Texture.IsArt); var w = new WrapPanel(); p.Children.Add(w); foreach (var t in art.Take(24)) { var img = new Image { Source = t.Thumb, Height = 78, Margin = new Thickness(0, 0, 6, 6), ToolTip = t.Texture.ShortName + "\n" + t.Texture.Width + " × " + t.Texture.Height + ", " + t.Texture.Format + (t.Problem == null ? "" : "\n" + t.Problem) }; RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality); var b = new Border { Child = img }; w.Children.Add(b); } if (art.Length > 24) p.Children.Add(Label(L.T("Und ") + (art.Length - 24) + L.T(" weitere."), "Dim", new Thickness(0))); if (extra > 0) p.Children.Add(Label(L.T("Dazu ") + (extra == 1 ? L.T("eine Begleittextur") : extra + L.T(" Begleittexturen")) + L.T(" (andere Größen, Masken, Effekte)."), "Dim", new Thickness(0)));
+            var h = new TextBlock { Text = Path.GetFileName(r.Path), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 2), TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = r.Path }; p.Children.Add(h); var q = r.Textures.Where(t => !double.IsNaN(t.Psnr) && t.Psnr < 98).Select(t => t.Psnr).ToArray(); p.Children.Add(Label(r.Film ? Size(r.Bytes) + ", Video" : Size(r.Bytes) + ", " + (r.Textures.Count == 1 ? L.T("1 Textur") : r.Textures.Count + L.T(" Texturen")) + (r.Textures.Any(t => !double.IsNaN(t.Psnr)) ? q.Length > 0 ? L.T(", Bildtreue ") + q.Min().ToString("0") + (q.Length > 1 ? L.T(" bis ") + q.Max().ToString("0") : "") + " dB" : L.T(", verlustfrei") : ""), "Dim", new Thickness(0, 0, 0, 8)));
+            var art = r.Textures.Where(t => t.Thumb != null && t.Texture.IsArt).ToArray(); int extra = r.Film ? 0 : r.Textures.Count(t => !t.Texture.IsArt); var w = new WrapPanel(); p.Children.Add(w); foreach (var t in art.Take(show)) { var img = new Image { Source = t.Thumb, Height = 78, Margin = new Thickness(0, 0, 6, 6), ToolTip = t.Texture.ShortName + "\n" + t.Texture.Width + " × " + t.Texture.Height + ", " + t.Texture.Format + (t.Problem == null ? "" : "\n" + t.Problem) }; RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality); var b = new Border { Child = img }; w.Children.Add(b); } if (art.Length > show) p.Children.Add(Label(L.T("Und ") + (art.Length - show) + L.T(" weitere."), "Dim", new Thickness(0))); if (extra > 0) p.Children.Add(Label(L.T("Dazu ") + (extra == 1 ? L.T("eine Begleittextur") : extra + L.T(" Begleittexturen")) + L.T(" (andere Größen, Masken, Effekte)."), "Dim", new Thickness(0)));
         }
 
-        // ---------- PAK prüfen ----------
-        public async Task InspectPak(string path)
+        // ---------- Fertige Mods öffnen ----------
+        public Task InspectPak(string path) { return OpenMods(path == null ? null : new[] { path }); }
+        /// <summary>Zeigt, was in Mod-Dateien steckt, und holt die Bilder auf Wunsch ins Projekt.</summary>
+        public async Task OpenMods(string[] paths)
         {
-            if (path == null) { var d = new Microsoft.Win32.OpenFileDialog { Title = L.T("Mod-Datei öffnen"), Filter = L.T("Unreal-Paket|*.pak") }; if (d.ShowDialog(Window) != true) return; path = d.FileName; }
-            ShowToast(L.T("Datei wird geprüft …"), false); PakResult r;
-            try { r = await RenderThread.Heavy(() => Exporter.Inspect(path, 300)); } catch (Exception e) { ShowToast(e is InvalidDataException || e is IOException || e is UnauthorizedAccessException ? e.Message : L.T("Diese Datei lässt sich nicht lesen.")); return; }
-            HideToast(); bool odd = r.Textures.Any(t => t.Problem != null); var p = OpenSheet(r.Textures.Count == 0 ? L.T("Keine bekannten Texturen") : odd ? L.T("Lesbar, aber mit Abweichungen") : L.T("Alles in Ordnung"), 640, CloseSheet);
-            p.Children.Add(Label(r.Textures.Count == 0 ? L.T("Die Prüfsummen stimmen, aber die Datei ändert nichts, was RumbleStudio kennt.") : odd ? string.Join(" ", r.Textures.Where(t => t.Problem != null).Take(3).Select(t => t.Texture.ShortName + ": " + t.Problem + ".")) : L.T("Alle Prüfsummen stimmen und jede Textur passt zu ihrer Vorlage."), "Dim", new Thickness(0))); ResultBlock(p, r);
-            if (r.Unknown.Count > 0) p.Children.Add(Label(L.T("Außerdem enthalten: ") + string.Join(", ", r.Unknown.Take(4).Select(Path.GetFileName)) + (r.Unknown.Count > 4 ? L.T(" und ") + (r.Unknown.Count - 4) + L.T(" weitere.") : ""), "Dim", new Thickness(0, 10, 0, 0)));
-            bool take = r.Textures.Any(t => t.Texture.Group != 2 && t.Problem == null && t.Thumb != null); var close = Btn(L.T("Schließen"), CloseSheet, take ? null : "Primary"); if (!take) { Actions(p, close); return; }
-            Actions(p, close, Btn(L.T("Bilder ins Projekt holen"), async () =>
+            if (paths == null) { var d = new Microsoft.Win32.OpenFileDialog { Title = L.T("Mod öffnen"), Filter = L.T("Mod-Dateien|*.pak"), Multiselect = true }; if (d.ShowDialog(Window) != true) return; paths = d.FileNames; }
+            ShowToast(paths.Length == 1 ? L.T("Mod wird gelesen …") : L.F("{0} Mods werden gelesen …", paths.Length), false); var good = new List<PakResult>(); var bad = new List<string>();
+            foreach (var path in paths)
             {
-                CloseSheet(); ShowToast(L.T("Bilder werden entpackt …"), false); try { int gone = 0; var d = await RenderThread.Heavy(() => { var y = Exporter.Recover(path); gone = Filter.Clean(y); return y; }); var ids = d.Used.ToArray(); HideToast(); if (ids.Length == 0 && gone > 0) { BlockedSheet(Filter.Message); return; } if (ids.Length == 0) { ShowToast(L.T("In dieser Datei liegen keine übernehmbaren Bilder.")); return; } int hit = ids.Count(Doc.Has); Doc.Change(L.T("Aus PAK übernehmen"), ids, () => { foreach (var i in ids) Doc.Put(i, d.Get(i)); }); Show(Pages.First(x => x.Slots.Any(s => s.Id == ids[0]))); ShowToast(ids.Length + L.T(" Bilder übernommen") + (hit > 0 ? ", " + hit + L.T(" davon ersetzt") : "") + (gone > 0 ? ", " + gone + L.T(" gesperrt") : "") + ".", true, true); } catch (Exception e) { ShowToast(L.T("Übernehmen nicht möglich: ") + e.Message); }
-            }, "Primary"));
+                try { good.Add(await RenderThread.Heavy(() => Exporter.Inspect(path, 200))); }
+                catch (Exception e) { bad.Add(Path.GetFileName(path) + ": " + (e is InvalidDataException || e is IOException || e is UnauthorizedAccessException ? e.Message : L.T("Diese Datei lässt sich nicht lesen."))); }
+            }
+            HideToast(); if (good.Count == 0) { ShowToast(string.Join(" ", bad.Take(2))); return; } var slots = good.SelectMany(Exporter.SlotsIn).Distinct().ToArray(); int n = slots.Length;
+            var p = OpenSheet(n == 0 ? L.T("Keine passenden Bilder gefunden") : n == 1 ? L.T("1 Bild gefunden") : L.F("{0} Bilder gefunden", n), 640, CloseSheet);
+            p.Children.Add(Label(n == 0 ? L.T("In dieser Mod ist nichts, was RumbleStudio bearbeiten kann. Es kennt Ladebilder, Titelbild, Level-up-Karte, Charakter-Icons, Namensschilder und Poster.") : string.Join(", ", slots.GroupBy(s => s.Category).Select(g => Exporter.Names[(int)g.Key] + " " + g.Count())) + ". " + L.T("Du kannst sie ins Projekt holen, einzelne tauschen und neu exportieren."), "Dim", new Thickness(0)));
+            foreach (var r in good) ResultBlock(p, r, good.Count == 1 ? 24 : 12);
+            var rest = good.SelectMany(r => r.Unknown).Select(Path.GetFileNameWithoutExtension).Distinct().ToArray();
+            if (rest.Length > 0 && n > 0) p.Children.Add(Label(L.T("Das hier kann RumbleStudio nicht übernehmen, in deiner neuen Mod fehlt es also: ") + string.Join(", ", rest.Take(4)) + (rest.Length > 4 ? L.T(" und ") + (rest.Length - 4) + L.T(" weitere") : "") + ".", "Dim", new Thickness(0, 10, 0, 0)));
+            if (bad.Count > 0) p.Children.Add(Label(L.T("Nicht lesbar: ") + string.Join(" ", bad.Take(3)), "Dim", new Thickness(0, 10, 0, 0)));
+            if (good.Any(r => r.Film)) p.Children.Add(Label(L.T("Der Startbildschirm dieser Mod ist ein Video. Das lässt sich nicht zurückholen."), "Dim", new Thickness(0, 10, 0, 0))); var close = Btn(L.T("Schließen"), CloseSheet, n > 0 ? null : "Primary"); if (n == 0) { Actions(p, close); return; }
+            int hit = slots.Count(s => Doc.Has(s.Id)); if (hit > 0) p.Children.Add(Label(hit == 1 ? L.T("1 belegter Platz in deinem Projekt wird ersetzt.") : L.F("{0} belegte Plätze in deinem Projekt werden ersetzt.", hit), "Dim", new Thickness(0, 10, 0, 0)));
+            p.Children.Add(Label(L.T("Die Mod ist von jemand anderem? Dann frag, bevor du eine geänderte Version veröffentlichst."), "Dim", new Thickness(0, 10, 0, 0)));
+            Actions(p, close, Btn(L.T("Bilder ins Projekt holen"), () => { var ignore = TakeMods(good.Select(r => r.Path).ToArray()); }, "Primary"));
+        }
+        /// <summary>Holt die Bilder. Jedes läuft durch den Filter, bevor es ins Projekt kommt.</summary>
+        async Task TakeMods(string[] paths)
+        {
+            CloseSheet(); ShowToast(L.T("Bilder werden entpackt …"), false);
+            try
+            {
+                int gone = 0; string[] lost = null; var d = await RenderThread.Heavy(() => { var all = new Document(); foreach (var path in paths) { var one = Exporter.Recover(path); foreach (var id in one.Used.ToArray()) all.Put(id, one.Get(id)); } var had = all.Used.ToArray(); gone = Filter.Clean(all); lost = had.Where(i => !all.Has(i)).Select(i => Catalog.Find(i).Title).ToArray(); return Icons.Tidy(all); });
+                var ids = d.Used.ToArray(); HideToast(); if (ids.Length == 0) { if (gone > 0) BlockedSheet(Filter.Message); else ShowToast(L.T("In dieser Datei liegen keine übernehmbaren Bilder.")); return; }
+                int hit = ids.Count(Doc.Has); Doc.Change(L.T("Aus Mod übernehmen"), ids, () => { foreach (var i in ids) Doc.Put(i, d.Get(i)); }); Show(Pages.First(x => x.Slots.Any(s => s.Id == ids[0])));
+                ShowToast((ids.Length == 1 ? L.T("1 Bild übernommen") : ids.Length + L.T(" Bilder übernommen")) + (hit > 0 ? ", " + hit + L.T(" davon ersetzt") : "") + (gone > 0 ? ". " + L.F("Der Filter hat {0} gesperrt, dort bleibt das Original: ", gone) + string.Join("; ", lost.Take(4)) + (lost.Length > 4 ? L.T(" und ") + (lost.Length - 4) + L.T(" weitere") : "") : "") + ".", true, true);
+            }
+            catch (Exception e) { HideToast(); ShowToast(L.T("Übernehmen nicht möglich: ") + e.Message); }
         }
 
         void HelpSheet()
         {
             var p = OpenSheet(L.T("So funktioniert RumbleStudio"), 600, CloseSheet); Action<string, string> part = (h, t) => { p.Children.Add(Label(h, "Head", new Thickness(0, 12, 0, 4))); p.Children.Add(Label(t, "Dim", new Thickness(0))); };
-            part(L.T("Bilder verteilen"), L.T("Links den Bereich wählen, dann Bilder oder einen ganzen Ordner auf die Wand ziehen. Kacheln tauschst du durch Ziehen, mit Strg wird kopiert. Strg- und Umschalt-Klick wählen mehrere aus.")); part(L.T("Namensschilder"), L.T("Der Balken hinter deinem Namen. Such mit Strg+F deine Figur oder leg ein Bild auf alle Schilder. Im Editor kannst du ein fertiges Motiv auf andere Schilder kopieren.")); part(L.T("Motiv gestalten"), L.T("Ein Klick auf eine Kachel öffnet den Editor. Dort kannst du Bilder und Texte übereinanderlegen, ziehen, drehen und in der Größe ändern. Umschalt rastet die Drehung in 15°-Schritten ein, Alt schaltet das Einrasten beim Ziehen ab.")); part(L.T("Spielansicht"), L.T("Zeigt das Bild so, wie es nach der Texturkompression aus der fertigen Datei kommt.")); part(L.T("Exportieren"), L.T("Pro Bereich entsteht eine PAK-Datei. RumbleStudio legt nichts im Spielordner ab. Mods sind laut Spielbedingungen untersagt, die Nutzung ist dein Risiko.")); part(L.T("Bildfilter"), L.T("Freizügige und pornografische Bilder werden beim Einfügen und beim Export gesperrt. Die Prüfung läuft nur auf deinem PC, es wird nichts hochgeladen. Der Filter kann sich irren.")); part(L.T("Tasten"), L.T("Strg+Z und Strg+Y: rückgängig, wiederholen.  Strg+I: Bild.  T: Text.  G: Spielansicht.  O: Original.  Strg+D: Ebene verdoppeln.  Entf: entfernen.  Bild auf und ab: Platz wechseln.  Esc: zurück.")); Actions(p, Btn(L.T("Lizenzen"), LicenseSheet), Btn(L.T("Schließen"), CloseSheet, "Primary"));
+            part(L.T("Bilder verteilen"), L.T("Links den Bereich wählen, dann Bilder oder einen ganzen Ordner auf die Wand ziehen. Kacheln tauschst du durch Ziehen, mit Strg wird kopiert. Strg- und Umschalt-Klick wählen mehrere aus.")); part(L.T("Namensschilder"), L.T("Der Balken hinter deinem Namen. Such mit Strg+F deine Figur oder leg ein Bild auf alle Schilder. Im Editor kannst du ein fertiges Motiv auf andere Schilder kopieren.")); part(L.T("Motiv gestalten"), L.T("Ein Klick auf eine Kachel öffnet den Editor. Dort kannst du Bilder und Texte übereinanderlegen, ziehen, drehen und in der Größe ändern. Umschalt rastet die Drehung in 15°-Schritten ein, Alt schaltet das Einrasten beim Ziehen ab.")); part(L.T("Video als Startbildschirm"), L.T("Beim Titelbild kannst du auch ein Video oder ein bewegtes GIF hineinziehen. Rechts stellst du Anfang, Ende, Ton und Lautstärke ein. Der Filter prüft jedes einzelne Bild, gesperrte Stellen kannst du mit einem Klick überbrücken oder rausschneiden. Das Video selbst liegt nicht im Projekt, lass die Datei also an ihrem Platz.")); part(L.T("Spielansicht"), L.T("Zeigt das Bild so, wie es nach der Texturkompression aus der fertigen Datei kommt.")); part(L.T("Exportieren"), L.T("Pro Bereich entsteht eine PAK-Datei. RumbleStudio legt nichts im Spielordner ab. Mods sind laut Spielbedingungen untersagt, die Nutzung ist dein Risiko.")); part(L.T("Bildfilter"), L.T("Freizügige und pornografische Bilder werden beim Einfügen und beim Export gesperrt. Die Prüfung läuft nur auf deinem PC, es wird nichts hochgeladen. Der Filter kann sich irren.")); part(L.T("Tasten"), L.T("Strg+Z und Strg+Y: rückgängig, wiederholen.  Strg+I: Bild.  T: Text.  G: Spielansicht.  O: Original.  Strg+D: Ebene verdoppeln.  Entf: entfernen.  Bild auf und ab: Platz wechseln.  Esc: zurück.")); Actions(p, Btn(L.T("Lizenzen"), LicenseSheet), Btn(L.T("Schließen"), CloseSheet, "Primary"));
         }
         /// <summary>Freundliche Nachricht bei gesperrten Bildern, ohne Vorwurf, weil der Filter sich irren kann.</summary>
         void BlockedSheet(string what)

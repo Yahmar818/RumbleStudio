@@ -396,3 +396,142 @@ Original	Original
 Zeigt, was hier im Spiel normalerweise zu sehen ist (O)	Shows what the game normally has here (O)
 Das ist das Original aus dem Spiel, als kleine Vorschau.	This is the original from the game, as a small preview.
 alle	all
+Großes Icon	Big icon
+Auswahl	Select screen
+Gesicht	Face
+Das große Icon der Figur.	The big icon of the character.
+Das Bild der Figur in der Figurenauswahl.	The character's picture on the select screen.
+Das kleine Gesicht der Figur.	The small face of the character.
+Durchsichtige Bilder bleiben durchsichtig.	Transparent images stay transparent.
+Fertige Mod öffnen	Open a finished mod
+Holt die Icons aus einer Mod-Datei. Danach tauschst du nur, was dir nicht gefällt. Du kannst die Datei auch ins Fenster ziehen.	Gets the icons out of a mod file. Then you only swap what you don't like. You can also drag the file into the window.
+Eigene Icons	Your own icons
+Such oben deine Figur und klick auf ein Icon. Der Knopf neben dem Namen legt ein Bild auf alle Icons der Figur. PNG-Bilder mit durchsichtigem Hintergrund sehen am besten aus.	Find your character at the top and click an icon. The button next to the name puts one image on all icons of that character. PNG images with a transparent background look best.
+Auch für die anderen Icons	Use on the other icons
+Jedes Icon hat eine andere Form. Der Ausschnitt wird deshalb neu gesucht.	Every icon has a different shape, so the crop is chosen again.
+Legt dasselbe Bild auf alle Icons dieser Figur	Puts the same image on all icons of this character
+Auf Icons kopieren	Copy to icons
+Auf {0} Icons kopiert.	Copied to {0} icons.
+{0} Icons belegen	Fill {0} icons
+{0} Icons belegt.	{0} icons filled.
+Durchsichtig	Transparent
+Wo dein Bild durchsichtig ist oder nicht hinreicht, bleibt auch das Icon durchsichtig.	Where your image is transparent or doesn't reach, the icon stays transparent too.
+Im Spiel	In the game
+Charakter-Icons	Character icons
+Die Bilder der Figuren im Spiel. Jede Figur hat bis zu drei.	The pictures of the characters in the game. Each character has up to three.
+Keine Figur gefunden. Versuch es mit einem anderen Namen.	No character found. Try another name.
+Mod öffnen …	Open mod …
+Mod öffnen	Open mod
+Bilder aus einer fertigen Mod holen (.pak)	Get images out of a finished mod (.pak)
+Mod-Dateien|*.pak	Mod files|*.pak
+Mod wird gelesen …	Reading mod …
+{0} Mods werden gelesen …	Reading {0} mods …
+Keine passenden Bilder gefunden	No matching images found
+1 Bild gefunden	1 image found
+{0} Bilder gefunden	{0} images found
+In dieser Mod ist nichts, was RumbleStudio bearbeiten kann. Es kennt Ladebilder, Titelbild, Level-up-Karte, Charakter-Icons, Namensschilder und Poster.	There is nothing in this mod that RumbleStudio can edit. It knows loading screens, title screen, level-up card, character icons, nameplates and posters.
+Du kannst sie ins Projekt holen, einzelne tauschen und neu exportieren.	You can bring them into the project, swap some of them and export again.
+Das hier kann RumbleStudio nicht übernehmen, in deiner neuen Mod fehlt es also: 	RumbleStudio can't take over these, so they will be missing in your new mod: 
+Nicht lesbar: 	Not readable: 
+Nicht lesbar	Not readable
+1 belegter Platz in deinem Projekt wird ersetzt.	1 filled slot in your project will be replaced.
+{0} belegte Plätze in deinem Projekt werden ersetzt.	{0} filled slots in your project will be replaced.
+Die Mod ist von jemand anderem? Dann frag, bevor du eine geänderte Version veröffentlichst.	Is the mod from someone else? Then ask before you publish a changed version.
+Aus Mod übernehmen	Import from mod
+1 Bild übernommen	1 image imported
+Projekt oder Mod öffnen	Open project or mod
+Projekte und Mods|*.motiv;*.rumble;*.pak	Projects and mods|*.motiv;*.rumble;*.pak
+Das ist keine lesbare Mod-Datei.	This is not a readable mod file.
+Diese Mod ist verschlüsselt und lässt sich nicht öffnen.	This mod is encrypted and can't be opened.
+In dieser Mod fehlen die Dateinamen.	The file names are missing in this mod.
+Diese Mod ist mit {0} gepackt. Das kann RumbleStudio nicht lesen.	This mod is packed with {0}. RumbleStudio can't read that.
+Strg+O	Ctrl+O
+Der Filter hat {0} gesperrt, dort bleibt das Original: 	The filter blocked {0}, the original stays there: 
+Im Projekt steht jetzt ein Standbild.	The project now has a still image instead.
+Der Bildfilter konnte nicht alle Bilder prüfen.	The image filter couldn't check every frame.
+Diese Stellen im Video sind betroffen: 	These parts of the video are affected: 
+Beim Titelbild kannst du sie überbrücken oder rausschneiden.	In the title screen section you can bridge them or cut them out.
+Video wird geprüft, Bild {0} von {1}	Checking the video, frame {0} of {1}
+Vom Video ist zu wenig übrig. Es muss mindestens eine Sekunde lang sein.	There's too little left of the video. It has to be at least one second long.
+Video wird umgewandelt, Bild {0} von {1}	Converting the video, frame {0} of {1}
+Das Umwandeln des Videos hat nicht geklappt.	Converting the video didn't work.
+Ton wird gemischt …	Mixing the sound …
+Datei wird geschrieben …	Writing the file …
+Zeitleiste	Timeline
+Bilder und Videos|	Images and videos|
+Video wird geöffnet …	Opening the video …
+Video einsetzen	Add video
+Das Video ist länger als {0} Sekunden. Welcher Teil läuft, stellst du rechts ein.	The video is longer than {0} seconds. Pick the part you want on the right.
+ Bilder je Sekunde. In der Mod: 	 frames per second. In the mod: 
+Anfang	Start
+Ende	End
+Ton aus dem Video	Sound from the video
+Ton	Sound
+Lautstärke	Volume
+Mit Ton ist die Musik im Startbildschirm aus. Was gesagt oder gesungen wird, kann der Filter nicht prüfen.	With sound on, the title screen music is off. The filter can't check what is said or sung.
+Dieses Video hat keinen Ton. Die Musik des Spiels läuft weiter.	This video has no sound. The game's music keeps playing.
+Logo des Spiels zeigen	Show the game logo
+Logo	Logo
+Der Filter prüft jedes Bild: {0} %. Du kannst weiterarbeiten.	The filter is checking every frame: {0} %. You can keep working.
+Alle Bilder geprüft, nichts gesperrt.	All frames checked, nothing blocked.
+Der Filter sperrt: 	The filter blocks: 
+Er kann sich irren, aber so lässt sich das Video nicht exportieren.	It can be wrong, but the video can't be exported like this.
+Ohne diese Stellen bleibt zu wenig übrig. Nimm einen anderen Teil oder ein anderes Video.	Without these parts there's too little left. Pick another part or another video.
+Gesperrte Stellen rausschneiden	Cut out blocked parts
+Anhalten	Stop
+Abspielen	Play
+Geht, sobald alles geprüft ist	Available once everything is checked
+Schnitte zurück	Undo cuts
+{0} Stellen herausgeschnitten, übrig bleiben {1}.	Cut out {0} parts, {1} left.
+Der Filter hat das Video gesperrt.	The filter blocked the video.
+Der Filter hat eine Stelle im Video gesperrt. Rechts kannst du sie überbrücken oder rausschneiden.	The filter blocked one part of the video. You can bridge it or cut it out on the right.
+Der Filter hat {0} Stellen im Video gesperrt. Rechts kannst du sie überbrücken oder rausschneiden.	The filter blocked {0} parts of the video. You can bridge them or cut them out on the right.
+Bild oder Video auswählen	Choose image or video
+Videos gehen als MP4, WebM oder bewegtes GIF, bis 60 Sekunden und auf Wunsch mit Ton.	Videos work as MP4, WebM or animated GIF, up to 60 seconds and with sound if you like.
+Videos gehen nur beim Titelbild. Klick links auf „Titelbild“ und zieh es dort hinein.	Videos only work for the title screen. Click “Title screen” on the left and drop it there.
+Ein Video umzuwandeln dauert ein paar Minuten.	Converting a video takes a few minutes.
+Fertig nach {0} Sekunden. Teste die Mod im Spiel, bevor du sie weitergibst.	Done after {0} seconds. Test the mod in the game before you share it.
+Der Startbildschirm dieser Mod ist ein Video. Das lässt sich nicht zurückholen.	This mod's title screen is a video. That can't be brought back.
+Video als Startbildschirm	Video as title screen
+Beim Titelbild kannst du auch ein Video oder ein bewegtes GIF hineinziehen. Rechts stellst du Anfang, Ende, Ton und Lautstärke ein. Der Filter prüft jedes einzelne Bild, gesperrte Stellen kannst du mit einem Klick überbrücken oder rausschneiden. Das Video selbst liegt nicht im Projekt, lass die Datei also an ihrem Platz.	For the title screen you can also drop a video or an animated GIF. On the right you set start, end, sound and volume. The filter checks every single frame, and you can bridge or cut out blocked parts with one click. The video itself is not saved in the project, so leave the file where it is.
+Bild oder Video hierher ziehen	Drop an image or video here
+Das Video „{0}“ ist nicht mehr da. Leg es wieder an seinen Platz oder zieh es neu herein.	The video “{0}” is gone. Put it back where it was or drop it in again.
+Auf diesem Windows fehlt das „Media Feature Pack“. Ohne das kann RumbleStudio keine Videos lesen.	This Windows is missing the “Media Feature Pack”. RumbleStudio can't read videos without it.
+Windows kann „{0}“ nicht lesen. Am besten klappt ein normales MP4 (H.264).	Windows can't read “{0}”. A normal MP4 (H.264) works best.
+„{0}“ ist zu groß oder zu klein. Bis 4K geht alles.	“{0}” is too big or too small. Anything up to 4K works.
+„{0}“ ist zu kurz.	“{0}” is too short.
+In „{0}“ ist kein Bild.	There's no picture in “{0}”.
+Das Video ist beschädigt.	The video is damaged.
+Windows kann den Ton dieses Videos nicht lesen. Schalte den Ton aus, dann geht es.	Windows can't read the sound of this video. Turn the sound off and it will work.
+Auf diesem Windows fehlt das „Media Feature Pack“. Ohne das kann RumbleStudio keine Videos schreiben.	This Windows is missing the “Media Feature Pack”. RumbleStudio can't write videos without it.
+▶  Abspielen	▶  Play
+■  Anhalten	■  Stop
+Zeigt das Video so, wie es im Spiel läuft (Leertaste)	Shows the video the way it runs in the game (Space)
+Spielt den Teil, der schon geprüft ist	Plays the part that's already checked
+Bis hier ist das Video geprüft. Der Rest folgt gleich.	The video is checked up to here. The rest will follow shortly.
+Dieses Video ist ganz gesperrt, Rausschneiden hilft hier nicht.	This whole video is blocked, cutting parts out won't help here.
+Gesperrtes Video entfernen	Remove blocked video
+Das Video wurde entfernt: 	The video was removed: 
+Gesperrte Stellen überbrücken	Bridge blocked parts
+Zeigt so lange das letzte erlaubte Bild. Der Ton läuft weiter.	Shows the last allowed frame during that time. The sound keeps going.
+Bild und Ton fehlen dort, das Video wird kürzer.	Picture and sound are gone there, the video gets shorter.
+Gesperrte Stellen sind überbrückt ({0}): Dort bleibt kurz das letzte erlaubte Bild stehen, der Ton läuft weiter.	Blocked parts are bridged ({0}): the last allowed frame stays there for a moment, the sound keeps going.
+Gilt auch fürs Inventar, solange dort nichts Eigenes liegt.	Also used for the inventory as long as nothing else is there.
+Kleines Gesicht	Small face
+Wieder automatisch	Automatic again
+Nimmt wieder das Bild der Figur	Uses the character's image again
+Hat ein eigenes Bild.	Has its own image.
+Entsteht automatisch.	Made automatically.
+Selbst anpassen	Adjust it yourself
+Gesicht anpassen	Adjust face
+Ein Bild für die Vorderseite reicht, das Inventar übernimmt es.	One image for the front is enough, the inventory uses it too.
+Die Bilder der Figuren in der Auswahl und in der Runde. Ein Bild pro Figur reicht.	The pictures of the characters in the select screen and in a match. One image per character is enough.
+Jedes Bild geht. Mit einem PNG ohne Hintergrund sieht es aus wie bei den Originalen.	Any image works. With a PNG without a background it looks like the originals.
+Such oben deine Figur und klick sie an. Das kleine Gesicht für die Runde macht die App selbst. Jedes Bild geht. Im Editor kannst du den Hintergrund entfernen, dann sieht es aus wie bei den Originalen.	Find your character at the top and click it. The app makes the small face for the match by itself. Any image works. In the editor you can remove the background, then it looks like the originals.
+Das Ausschneiden startet auf diesem Windows nicht.	Cutting out doesn't start on this Windows.
+Der Hintergrund ist schon durchsichtig.	The background is already transparent.
+Hintergrund wird entfernt …	Removing the background …
+Hier ist keine klare Figur zu erkennen. Am besten klappt es mit einer einzelnen Figur vor ruhigem Hintergrund.	There's no clear character here. It works best with a single character in front of a calm background.
+Hintergrund entfernen	Remove background
+Hintergrund entfernt.	Background removed.
+Schneidet die Figur aus. Klappt am besten bei einer einzelnen Figur.	Cuts out the character. Works best with a single character.

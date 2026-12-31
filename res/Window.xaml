@@ -10,7 +10,8 @@
     </StackPanel>
     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
      <Button x:Name="New" Style="{DynamicResource Quiet}" Content="Neu" ToolTip="Strg+N"/>
-     <Button x:Name="Open" Style="{DynamicResource Quiet}" Content="Öffnen" ToolTip="Strg+O, auch .rumble"/>
+     <Button x:Name="Open" Style="{DynamicResource Quiet}" Content="Öffnen" ToolTip="Strg+O"/>
+     <Button x:Name="OpenMod" Style="{DynamicResource Quiet}" Content="Mod öffnen" ToolTip="Bilder aus einer fertigen Mod holen (.pak)"/>
      <Button x:Name="Save" Style="{DynamicResource Quiet}" Content="Speichern" ToolTip="Strg+S"/>
      <Button x:Name="More" Style="{DynamicResource Glyph}" Content="&#xE712;" ToolTip="Mehr"/>
      <Button x:Name="Export" Style="{DynamicResource Go}" Content="Exportieren" Margin="10,0,0,0" ToolTipService.ShowOnDisabled="True"/>

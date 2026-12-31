@@ -25,7 +25,7 @@ namespace RumbleStudio
 
         public string ShortName { get { return Path.GetFileName(Name); } }
         /// <summary>Trägt ein Motiv. Alles andere sind Masken, Effekte und die zweite Größe der Ladebilder.</summary>
-        public bool IsArt { get { return Group == 0 ? Name.StartsWith("L/") : Group == 1 ? ShortName.EndsWith("BG") : Group == 2 ? ShortName == "T_Su011_Item_D" || ShortName == "T_ui_HUD_Su011" : Group == 4 || Catalog.Surfaces.Any(s => s.Main == this); } }
+        public bool IsArt { get { return Group == 0 ? Name.StartsWith("L/") : Group == 1 ? ShortName.EndsWith("BG") : Group == 2 ? ShortName == "T_Su011_Item_D" || ShortName == "T_ui_HUD_Su011" : Group == 4 || Group == 5 || Catalog.Surfaces.Any(s => s.Main == this); } }
         public string FullPath { get { return Mount + Name; } }
 
         /// <summary>Leere .uexp mit allen Zwischenköpfen, in die nur noch Pixel eingesetzt werden.</summary>
@@ -46,7 +46,7 @@ namespace RumbleStudio
         }
     }
 
-    enum Category { Loading = 0, Title = 1, Card = 2, Poster = 3, Plate = 4 }
+    enum Category { Loading = 0, Title = 1, Card = 2, Poster = 3, Plate = 4, Icon = 5 }
 
     /// <summary>Lage eines Posters in seiner Textur. Bounds ist die ganze Zelle, Art der sichtbare Teil.</summary>
     class Cell
@@ -73,8 +73,12 @@ namespace RumbleStudio
     class Slot
     {
         public string Id, Title, Short, Note;
-        /// <summary>Nur bei Namensschildern: Überschrift, Farbe des Originals und Suchwörter.</summary>
+        /// <summary>Nur bei Namensschildern und Icons: Überschrift, Farbe des Originals und Suchwörter.</summary>
         public string Group, Tone, Words;
+        /// <summary>Nur beim kleinen Gesicht: die Figur, von der es sein Bild übernimmt.</summary>
+        public Slot Parent;
+        /// <summary>Der Hintergrund darf durchsichtig bleiben.</summary>
+        public bool Clear;
         /// <summary>Radius der durchsichtigen Ecken in Pixeln.</summary>
         public int Round;
         public Category Category;
@@ -150,8 +154,7 @@ namespace RumbleStudio
             Add(Category.Title, "title", L.T("Titelbild"), L.T("Titelbild"), L.T("Hintergrund des Startbildschirms. Figur und Rauch des Originals werden ausgeblendet."), 1920, 1080, bg);
 
             var item = Texture("T_Su011_Item_D");
-            Add(Category.Card, "box", L.T("Vorderseite"), L.T("Vorderseite"), L.T("Gilt auch für Rückseite und Inventar, solange dort nichts Eigenes liegt."), 236, 337, item);
-            Add(Category.Card, "back", L.T("Rückseite"), L.T("Rückseite"), L.T("Optional. Leer zeigt sie das Motiv der Vorderseite."), 236, 337, item);
+            Add(Category.Card, "box", L.T("Vorderseite"), L.T("Vorderseite"), L.T("Gilt auch fürs Inventar, solange dort nichts Eigenes liegt."), 236, 337, item);
             Add(Category.Card, "hud", L.T("Inventar"), L.T("Inventar"), L.T("Optional. Leer zeigt das Symbol die Vorderseite."), 236, 337, Texture("T_ui_HUD_Su011"));
 
             using (var r = OpenResource("posters"))
@@ -166,6 +169,7 @@ namespace RumbleStudio
             }
             Posters();
             using (var r = OpenResource("plates")) foreach (var s in Plates.Make(ReadGroup(r, 4))) { Slots.Add(s); byId.Add(s.Id, s); }
+            using (var r = OpenResource("icons")) foreach (var s in Icons.Make(ReadGroup(r, 5).Where(Icons.Used))) { Slots.Add(s); byId.Add(s.Id, s); } Textures.RemoveAll(t => t.Group == 5 && !Icons.Used(t));
         }
 
         static Cell C(int x, int y, int w, int h, int lw, int lh, bool turn = false) { return new Cell(x, y, w, h, lw, lh, turn); }

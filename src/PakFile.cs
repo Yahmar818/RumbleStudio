@@ -11,7 +11,8 @@ namespace RumbleStudio
 {
     class PakEntry
     {
-        public string Name; public long Offset, Size, RawSize; public int Method; public byte[] Hash; public long[] Blocks; public bool Encrypted; public int BlockSize;
+        public string Name; public long Offset, Size, RawSize; public int Method; public byte[] Hash; public long[] Blocks; public bool Encrypted; public int BlockSize; /// <summary>Name eines Packverfahrens, das die App nicht kennt.</summary>
+        public string Alien;
         public int HeaderSize { get { return Method == 0 ? 53 : 57 + 8 * Blocks.Length; } }
         public void Write(BinaryWriter w, bool index)
         {
@@ -81,19 +82,46 @@ namespace RumbleStudio
             try
             {
                 if (s.Length < 44) throw new InvalidDataException(L.T("Die Datei ist zu kurz für ein PAK."));
-                s.Position = s.Length - 44;
-                if (r.ReadUInt32() != PakWriter.Magic || r.ReadInt32() != 3) throw new InvalidDataException(L.T("Kein lesbares Mod-Paket. Unterstützt wird das PAK-Format 3 ohne Verschlüsselung."));
-                long at = r.ReadInt64(), size = r.ReadInt64(); var sha = r.ReadBytes(20);
-                if (at < 0 || size < 8 || at + size > s.Length || size > 64 << 20) throw new InvalidDataException(L.T("Das Inhaltsverzeichnis ist beschädigt."));
-                s.Position = at; var index = r.ReadBytes((int)size);
-                if (!PakWriter.Sha(index).SequenceEqual(sha)) throw new InvalidDataException(L.T("Die Prüfsumme des Inhaltsverzeichnisses stimmt nicht."));
+                // Bis Fassung 3 ist der Fuß 44 Bytes lang. Neuere hängen die Namen der Packverfahren an, deshalb wird die Kennung gesucht.
+                int tail = (int)Math.Min(s.Length, 300), foot = -1; s.Position = s.Length - tail; var end = r.ReadBytes(tail); for (int i = tail - 44; i >= 0 && foot < 0; i--) if (BitConverter.ToUInt32(end, i) == PakWriter.Magic) foot = i;
+                int version = foot < 0 ? 0 : BitConverter.ToInt32(end, foot + 4); if (version < 3 || version > 11) throw new InvalidDataException(L.T("Das ist keine lesbare Mod-Datei."));
+                if (version >= 4 && foot > 0 && end[foot - 1] != 0) throw new InvalidDataException(L.T("Diese Mod ist verschlüsselt und lässt sich nicht öffnen."));
+                var methods = new List<string> { "" }; for (int i = foot + 44 + (version == 9 ? 1 : 0); version >= 8 && i + 32 <= tail; i += 32) methods.Add(Encoding.ASCII.GetString(end, i, 32).TrimEnd('\0'));
+                long at = BitConverter.ToInt64(end, foot + 8), size = BitConverter.ToInt64(end, foot + 16); var index = Part(at, size, end.Skip(foot + 24).Take(20).ToArray());
                 using (var q = new BinaryReader(new MemoryStream(index)))
                 {
-                    Mount = Name(q); int n = q.ReadInt32(); if (n < 0 || n > 100000) throw new InvalidDataException(L.T("Das Inhaltsverzeichnis ist beschädigt."));
-                    for (int i = 0; i < n; i++) { string nm = Name(q); var e = PakEntry.Read(q); e.Name = nm; Entries.Add(e); }
+                    Mount = Name(q); int n = q.ReadInt32(); if (n < 0 || n > 300000) throw new InvalidDataException(L.T("Das Inhaltsverzeichnis ist beschädigt."));
+                    if (version < 10) for (int i = 0; i < n; i++) { string nm = Name(q); var e = PakEntry.Read(q); e.Name = nm; Entries.Add(e); }
+                    else Folders(q);
+                }
+                foreach (var e in Entries)
+                {
+                    if (version >= 5 && version < 10 && e.Blocks != null) for (int i = 0; i < e.Blocks.Length; i++) e.Blocks[i] += e.Offset;
+                    if (version >= 8 && e.Method != 0) { string m = e.Method < methods.Count ? methods[e.Method] : ""; if (!m.Equals("Zlib", StringComparison.OrdinalIgnoreCase)) e.Alien = m == "" ? "?" : m; }
+                    if (version < 8 && e.Method > 1) e.Alien = "?";
                 }
             }
             catch { s.Dispose(); throw; }
+        }
+        byte[] Part(long at, long size, byte[] sha)
+        {
+            if (at < 0 || size < 4 || at + size > s.Length || size > 64 << 20) throw new InvalidDataException(L.T("Das Inhaltsverzeichnis ist beschädigt.")); s.Position = at; var b = r.ReadBytes((int)size);
+            if (!PakWriter.Sha(b).SequenceEqual(sha)) throw new InvalidDataException(L.T("Die Prüfsumme des Inhaltsverzeichnisses stimmt nicht.")); return b;
+        }
+        /// <summary>Ab Fassung 10 stehen die Dateinamen nach Ordnern sortiert in einem eigenen Teil. Der volle Eintrag steht dann vor den Daten.</summary>
+        void Folders(BinaryReader q)
+        {
+            q.ReadInt64(); if (q.ReadInt32() != 0) q.ReadBytes(36); if (q.ReadInt32() == 0) throw new InvalidDataException(L.T("In dieser Mod fehlen die Dateinamen.")); long at = q.ReadInt64(), size = q.ReadInt64(); var sha = q.ReadBytes(20); int len = q.ReadInt32(); if (len < 0 || len > 64 << 20) throw new InvalidDataException(L.T("Das Inhaltsverzeichnis ist beschädigt."));
+            var packed = q.ReadBytes(len); int loose = q.ReadInt32(); if (loose < 0 || loose > 300000) throw new InvalidDataException(L.T("Das Inhaltsverzeichnis ist beschädigt.")); var single = Enumerable.Range(0, loose).Select(i => PakEntry.Read(q)).ToArray();
+            using (var d = new BinaryReader(new MemoryStream(Part(at, size, sha))))
+                for (int dirs = d.ReadInt32(); dirs > 0; dirs--)
+                {
+                    string dir = Name(d).TrimStart('/'); for (int files = d.ReadInt32(); files > 0; files--)
+                    {
+                        string file = Name(d); int p = d.ReadInt32(); long offset; bool secret; if (p == int.MinValue) continue; if (p < 0) { if (-p > loose) continue; offset = single[-p - 1].Offset; secret = single[-p - 1].Encrypted; } else { if (p + 12 > packed.Length) throw new InvalidDataException(L.T("Das Inhaltsverzeichnis ist beschädigt.")); uint f = BitConverter.ToUInt32(packed, p); int o = p + 4 + ((f & 63) == 63 ? 4 : 0); offset = (f >> 31) != 0 ? BitConverter.ToUInt32(packed, o) : BitConverter.ToInt64(packed, o); secret = (f >> 22 & 1) != 0; }
+                        if (offset < 0 || offset + 53 > s.Length) throw new InvalidDataException(L.T("Eintrag beschädigt: ") + file); s.Position = offset; var e = PakEntry.Read(r); e.Name = dir + file; e.Offset = offset; e.Encrypted = secret; if (e.Blocks != null) for (int i = 0; i < e.Blocks.Length; i++) e.Blocks[i] += offset; Entries.Add(e);
+                    }
+                }
         }
         static string Name(BinaryReader q)
         {
@@ -108,11 +136,12 @@ namespace RumbleStudio
         public byte[] Read(PakEntry e)
         {
             if (e.Encrypted) throw new InvalidDataException(L.T("Verschlüsselte Einträge werden nicht gelesen."));
-            if (e.Method > 1 || e.RawSize < 0 || e.RawSize > 1 << 29 || e.Size < 0 || e.Offset + e.HeaderSize + e.Size > s.Length) throw new InvalidDataException(L.T("Eintrag beschädigt: ") + e.Name);
+            if (e.Alien != null) throw new InvalidDataException(L.F("Diese Mod ist mit {0} gepackt. Das kann RumbleStudio nicht lesen.", e.Alien));
+            if (e.RawSize < 0 || e.RawSize > 1 << 29 || e.Size < 0 || e.Offset + e.HeaderSize + e.Size > s.Length) throw new InvalidDataException(L.T("Eintrag beschädigt: ") + e.Name);
             s.Position = e.Offset; var head = PakEntry.Read(r);
             if (head.Size != e.Size || head.RawSize != e.RawSize || head.Method != e.Method) throw new InvalidDataException(L.T("Kopf und Verzeichnis widersprechen sich: ") + e.Name);
             s.Position = e.Offset + e.HeaderSize; var body = r.ReadBytes((int)e.Size);
-            if (!PakWriter.Sha(body).SequenceEqual(e.Hash)) throw new InvalidDataException(L.T("Prüfsumme stimmt nicht: ") + e.Name);
+            if (e.Hash.Any(b => b != 0) && !PakWriter.Sha(body).SequenceEqual(e.Hash)) throw new InvalidDataException(L.T("Prüfsumme stimmt nicht: ") + e.Name);
             if (e.Method == 0) return body;
             var d = new byte[e.RawSize]; int at = 0; long start = e.Offset + e.HeaderSize;
             for (int i = 0; i < e.Blocks.Length; i += 2)

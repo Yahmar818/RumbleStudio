@@ -41,7 +41,7 @@ namespace RumbleStudio
             if (Application.Current != null) Application.Current.Resources.MergedDictionaries.Add((ResourceDictionary)Xaml("Theme.xaml"));
             Window = (Window)Xaml("Window.xaml"); RestoreWindow(); ApplyTheme(); WireIcon();
             Stage.Doc = Doc; Stage.Margin = new Thickness(0, 0, 0, 30); editor.Children.Add(Stage); stageNote.SetResourceReference(TextBlock.ForegroundProperty, "DimInk"); editor.Children.Add(stageNote); wall.Content = wallStack; Get<Grid>("Center").Children.Add(wall); Get<Grid>("Center").Children.Add(editor);
-            BuildPages(); Wire(); UpdateHeader(); Show(Pages[0]);
+            BuildPages(); Wire(); WireFilm(); UpdateHeader(); Show(Pages[0]);
         }
 
         // ---------- Aussehen ----------
@@ -78,7 +78,7 @@ namespace RumbleStudio
         public static BitmapSource LogoImage(int px) { return Painter.Raster(px, px, BitmapScalingMode.HighQuality, dc => { dc.PushTransform(new ScaleTransform(px / 30.0, px / 30.0)); Logo(dc); dc.Pop(); }); }
 
         // ---------- Navigation ----------
-        static readonly Dictionary<Category, string> icons = new Dictionary<Category, string> { { Category.Loading, "\uE8B9" }, { Category.Title, "\uE7F4" }, { Category.Card, "\uE8C7" }, { Category.Plate, "\uE77B" } };
+        static readonly Dictionary<Category, string> icons = new Dictionary<Category, string> { { Category.Loading, "\uE8B9" }, { Category.Title, "\uE7F4" }, { Category.Card, "\uE8C7" }, { Category.Plate, "\uE77B" }, { Category.Icon, "\uE716" } };
         void BuildPages()
         {
             var nav = Get<StackPanel>("Nav"); Action<string> head = t => { var b = new TextBlock { Text = t, FontSize = 12, Margin = new Thickness(10, nav.Children.Count == 0 ? 2 : 15, 8, 5) }; b.SetResourceReference(TextBlock.ForegroundProperty, "DimInk"); nav.Children.Add(b); };
@@ -92,34 +92,35 @@ namespace RumbleStudio
             };
             head(L.T("Bildschirm")); add(new Page { Title = L.T("Ladebilder"), Category = Category.Loading, Slots = Catalog.In(Category.Loading).ToArray(), Info = L.T("Erscheinen beim Laden und in der Galerie.") });
             add(new Page { Title = L.T("Titelbild"), Category = Category.Title, Slots = Catalog.In(Category.Title).ToArray(), Info = L.T("Hintergrund des Startbildschirms.") });
-            head(L.T("Gegenstand")); add(new Page { Title = L.T("Level-up-Karte"), Category = Category.Card, Slots = Catalog.In(Category.Card).ToArray(), Info = L.T("Ein Bild für die Vorderseite reicht. Rückseite und Inventar übernehmen es.") });
-            head(L.T("Profil")); add(new Page { Title = L.T("Namensschilder"), Category = Category.Plate, Slots = Catalog.In(Category.Plate).ToArray(), Info = L.T("Der Balken hinter deinem Namen. Das Spiel schreibt deinen Namen darüber.") });
+            head(L.T("Im Spiel")); add(new Page { Title = L.T("Level-up-Karte"), Category = Category.Card, Slots = Catalog.In(Category.Card).ToArray(), Info = L.T("Ein Bild für die Vorderseite reicht, das Inventar übernimmt es.") });
+            add(new Page { Title = L.T("Charakter-Icons"), Category = Category.Icon, Slots = Catalog.In(Category.Icon).Where(s => s.Parent == null).ToArray(), Info = L.T("Die Bilder der Figuren in der Auswahl und in der Runde. Ein Bild pro Figur reicht.") });
+            add(new Page { Title = L.T("Namensschilder"), Category = Category.Plate, Slots = Catalog.In(Category.Plate).ToArray(), Info = L.T("Der Balken hinter deinem Namen. Das Spiel schreibt deinen Namen darüber.") });
             head(L.T("Poster in der Stadt")); foreach (var s in Catalog.Surfaces) add(new Page { Title = s.Name, Category = Category.Poster, Surface = s, Slots = s.Slots.ToArray(), Info = L.T("Freie Plätze wiederholen die belegten Motive dieser Fläche.") });
         }
         public void Show(Page p)
         {
-            Doc.Commit(null); if (Page != p) search.Text = ""; Page = p; p.Button.IsChecked = true; Selection.Clear(); if (p.Slots.Length == 1) { Open(p.Slots[0]); return; }
+            StopFilm(); Doc.Commit(null); if (Page != p) search.Text = ""; Page = p; p.Button.IsChecked = true; Selection.Clear(); if (p.Slots.Length == 1) { Open(p.Slots[0]); return; }
             Slot = null; Stage.Slot = null; Stage.ShowGame = Stage.ShowOriginal = false; editor.Visibility = Visibility.Collapsed; wall.Visibility = Visibility.Visible; BuildWall(); UpdateHead(); BuildSide();
         }
         public void Open(Slot s)
         {
-            Doc.Commit(null); Stage.ShowOriginal = false; Slot = s; Page = Pages.First(p => p.Slots.Contains(s)); Page.Button.IsChecked = true; Selection.Clear(); Stage.Slot = s; var m = Doc.Get(s.Id); Stage.Selected = m == null || m.IsEmpty ? 0 : m.Layers[m.Layers.Count - 1].Id;
+            StopFilm(); Doc.Commit(null); Stage.ShowOriginal = false; Slot = s; Page = Pages.First(p => p.Slots.Contains(s.Parent ?? s)); Page.Button.IsChecked = true; Selection.Clear(); Stage.Slot = s; var m = Doc.Get(s.Id); Stage.Selected = m == null || m.IsEmpty ? 0 : m.Layers[m.Layers.Count - 1].Id;
             wall.Visibility = Visibility.Collapsed; editor.Visibility = Visibility.Visible; UpdateHead(); BuildSide(); if (Stage.ShowGame) QueueGame(); UpdateNote(); Stage.Focus();
         }
-        public void Back() { if (Slot != null && Page.Slots.Length > 1) { string id = Slot.Id; Show(Page); Tile t; if (Tiles.TryGetValue(id, out t)) Window.Dispatcher.BeginInvoke(new Action(() => { t.BringIntoView(); t.Focus(); }), DispatcherPriority.Loaded); } }
-        void Neighbor(int d) { if (Slot == null || Page.Slots.Length < 2) return; var all = Shown.Contains(Slot) ? Shown : Page.Slots; int i = Array.IndexOf(all, Slot); Open(all[(i + d + all.Length) % all.Length]); }
+        public void Back() { if (Slot != null && Slot.Parent != null) { Open(Slot.Parent); return; } if (Slot != null && Page.Slots.Length > 1) { string id = Slot.Id; Show(Page); Tile t; if (Tiles.TryGetValue(id, out t)) Window.Dispatcher.BeginInvoke(new Action(() => { t.BringIntoView(); t.Focus(); }), DispatcherPriority.Loaded); } }
+        void Neighbor(int d) { if (Slot == null || Page.Slots.Length < 2) return; var here = Slot.Parent ?? Slot; var all = Shown.Contains(here) ? Shown : Page.Slots; int i = Array.IndexOf(all, here); Open(all[(i + d + all.Length) % all.Length]); }
 
         /// <summary>Im kleinen Fenster bleibt neben den Knöpfen nur Platz für den Pfeil und den Namen des Platzes.</summary>
         bool Narrow { get { return Window.ActualWidth > 0 && Window.ActualWidth < 1240; } }
         void UpdateHead()
         {
-            var back = Get<Button>("Back"); back.Visibility = Slot != null && Page.Slots.Length > 1 ? Visibility.Visible : Visibility.Collapsed; back.Content = Narrow ? "←" : "←  " + Page.Title; back.ToolTip = Page.Title; Get<TextBlock>("PageTitle").Text = Slot == null || Page.Slots.Length == 1 ? Page.Title : Slot.Category == Category.Loading || Slot.IsCard || Slot.Category == Category.Plate ? Slot.Title.Replace(L.T("Ladebild "), "") : Slot.Short;
+            var back = Get<Button>("Back"); back.Visibility = Slot != null && Page.Slots.Length > 1 ? Visibility.Visible : Visibility.Collapsed; back.Content = Narrow ? "←" : "←  " + (Slot != null && Slot.Parent != null ? Slot.Parent.Title : Page.Title); back.ToolTip = Page.Title; Get<TextBlock>("PageTitle").Text = Slot == null || Page.Slots.Length == 1 ? Page.Title : Slot.Category == Category.Loading || Slot.IsCard || Slot.Group != null ? Slot.Title.Replace(L.T("Ladebild "), "") : Slot.Short;
             var info = Get<TextBlock>("PageInfo"); var tools = Get<StackPanel>("HeadTools"); tools.Children.Clear();
-            if (Slot == null) { info.Text = Doc.Count(Page.Slots) + L.T(" von ") + Page.Slots.Length + L.T(" belegt"); if (OnPlates) tools.Children.Add(SearchBox()); return; }
+            if (Slot == null) { info.Text = Doc.Count(Page.Slots) + L.T(" von ") + Page.Slots.Length + L.T(" belegt"); if (Grouped) tools.Children.Add(SearchBox()); return; }
             info.Text = Slot.IsCard ? "" : Slot.W + " × " + Slot.H;
             if (Doc.Has(Slot.Id))
             {
-                var seg = Box(); var a = Segment(L.T("Entwurf"), "stage", !Stage.ShowGame && !Stage.ShowOriginal, () => SetGame(false)); var b = Segment(L.T("Spielansicht"), "stage", Stage.ShowGame, () => SetGame(true)); b.ToolTip = L.T("So kommt das Bild nach der Texturkompression an (G)"); seg.Item2.Children.Add(a); seg.Item2.Children.Add(b); if (Originals.Get(Slot) != null) { var o = Segment(L.T("Original"), "stage", Stage.ShowOriginal, () => SetOriginal(true)); o.ToolTip = L.T("Zeigt, was hier im Spiel normalerweise zu sehen ist (O)"); seg.Item2.Children.Add(o); } tools.Children.Add(seg.Item1);
+                var seg = Box(); var a = Segment(L.T("Entwurf"), "stage", !Stage.ShowGame && !Stage.ShowOriginal, () => SetGame(false)); var b = Segment(L.T("Spielansicht"), "stage", Stage.ShowGame, () => SetGame(true)); b.ToolTip = L.T("So kommt das Bild nach der Texturkompression an (G)"); seg.Item2.Children.Add(a); if (Doc.Get(Slot.Id).Moving == null) seg.Item2.Children.Add(b); if (Originals.Get(Slot) != null) { var o = Segment(L.T("Original"), "stage", Stage.ShowOriginal, () => SetOriginal(true)); o.ToolTip = L.T("Zeigt, was hier im Spiel normalerweise zu sehen ist (O)"); seg.Item2.Children.Add(o); } tools.Children.Add(seg.Item1);
                 var png = new Button { Content = "PNG", Style = (Style)Window.FindResource("Quiet"), Margin = new Thickness(8, 0, 0, 0), ToolTip = L.T("Dieses Motiv als PNG speichern") }; png.Click += (s, e) => SavePng(); tools.Children.Add(png);
             }
             if (Page.Slots.Length > 1) { tools.Children.Add(Glyph("\uE76B", L.T("Vorheriger Platz (Bild auf)"), () => Neighbor(-1))); tools.Children.Add(Glyph("\uE76C", L.T("Nächster Platz (Bild ab)"), () => Neighbor(1))); }
@@ -135,15 +136,15 @@ namespace RumbleStudio
         // ---------- Übersicht ----------
         void BuildWall()
         {
-            Tiles.Clear(); wallStack.Children.Clear(); wall.ScrollToTop(); IEnumerable<IGrouping<string, Slot>> groups = Page.Category == Category.Loading ? Page.Slots.GroupBy(s => s.Id.Substring(0, 1)) : OnPlates ? Shown.GroupBy(s => s.Group) : Page.Slots.GroupBy(s => "");
-            if (OnPlates && !Shown.Any()) wallStack.Children.Add(Label(L.T("Kein Schild gefunden. Versuch es mit dem Namen der Figur, einer Farbe oder der Nummer."), "Dim", new Thickness(14, 4, 14, 0)));
+            Tiles.Clear(); wallStack.Children.Clear(); wall.ScrollToTop(); IEnumerable<IGrouping<string, Slot>> groups = Page.Category == Category.Loading ? Page.Slots.GroupBy(s => s.Id.Substring(0, 1)) : OnPlates ? Shown.GroupBy(s => s.Group) : OnIcons ? Shown.GroupBy(s => "") : Page.Slots.GroupBy(s => "");
+            if (Grouped && !Shown.Any()) wallStack.Children.Add(Label(OnIcons ? L.T("Keine Figur gefunden. Versuch es mit einem anderen Namen.") : L.T("Kein Schild gefunden. Versuch es mit dem Namen der Figur, einer Farbe oder der Nummer."), "Dim", new Thickness(14, 4, 14, 0)));
             foreach (var g in groups)
             {
                 if (OnPlates) wallStack.Children.Add(PlateHead(g.Key, g.ToArray())); else if (g.Key != "") { var t = new TextBlock { Text = L.T("Reihe ") + g.Key, Margin = new Thickness(14, wallStack.Children.Count == 0 ? 2 : 16, 0, 0), Style = (Style)Window.FindResource("Head") }; wallStack.Children.Add(t); }
                 var panel = new WrapPanel(); wallStack.Children.Add(panel);
                 foreach (var s in g)
                 {
-                    double w, h; if (s.Category == Category.Loading) { w = 164; h = Math.Round(w * s.H / s.W); } else if (OnPlates) { w = 213; h = 36; } else if (s.IsCard) { h = 330; w = s.Id == "hud" ? 235 : Math.Round(h * 256 / 360); if (s.Id == "hud") h = 235; }
+                    double w, h; if (s.Category == Category.Loading) { w = 164; h = Math.Round(w * s.H / s.W); } else if (OnPlates) { w = 213; h = 36; } else if (OnIcons) { w = 107; h = Math.Round(w * s.H / s.W); } else if (s.IsCard) { h = 330; w = s.Id == "hud" ? 235 : Math.Round(h * 256 / 360); if (s.Id == "hud") h = 235; }
                     else { double area = Page.Slots.Length <= 4 ? 62000 : 46000, r = (double)s.W / s.H; h = Math.Round(Math.Sqrt(area / r)); w = Math.Round(h * r); if (w > 380) { w = 380; h = Math.Round(w / r); } if (h > 330) { h = 330; w = Math.Round(h * r); } }
                     var t = new Tile(s, w, h) { VerticalAlignment = VerticalAlignment.Top }; if (s.IsCard) t.InheritNote = L.T("wie Vorderseite"); Tiles[s.Id] = t; WireTile(t); panel.Children.Add(t);
                 }
@@ -178,7 +179,7 @@ namespace RumbleStudio
         ContextMenu MoreMenu()
         {
             var m = new ContextMenu(); Action<string, Action> item = (n, a) => { var i = new MenuItem { Header = n }; i.Click += (s, e) => Guard(a); m.Items.Add(i); };
-            item(L.T("PAK prüfen"), () => { var ignore = InspectPak(null); }); item(light ? L.T("Dunkle Ansicht") : L.T("Helle Ansicht"), () => { light = !light; ApplyTheme(); SaveSettings(); }); item(L.T("App-Icon ändern …"), PickIcon); if (OwnIcon) item(L.T("Normales Icon zurückholen"), ResetIcon); item(L.T("Auf den Desktop legen"), PutOnDesktop); item(L.English ? "Auf Deutsch umstellen" : "Switch to English", SwitchLanguage); item(L.T("Hilfe (F1)"), HelpSheet); return m;
+            item(L.T("Mod öffnen …"), () => { var ignore = OpenMods(null); }); item(light ? L.T("Dunkle Ansicht") : L.T("Helle Ansicht"), () => { light = !light; ApplyTheme(); SaveSettings(); }); item(L.T("App-Icon ändern …"), PickIcon); if (OwnIcon) item(L.T("Normales Icon zurückholen"), ResetIcon); item(L.T("Auf den Desktop legen"), PutOnDesktop); item(L.English ? "Auf Deutsch umstellen" : "Switch to English", SwitchLanguage); item(L.T("Hilfe (F1)"), HelpSheet); return m;
         }
         ContextMenu TileMenu(Tile t)
         {
@@ -196,7 +197,7 @@ namespace RumbleStudio
         public void Swap(string from, string to, bool copy)
         {
             if (from == to || !Doc.Has(from)) return;
-            Doc.Change(copy ? L.T("Kopieren") : L.T("Tauschen"), new[] { from, to }, () => { var a = Doc.Get(from).Clone(); var b = Doc.Has(to) ? Doc.Get(to).Clone() : null; Doc.Put(to, copy ? a.Copy() : a); if (!copy) Doc.Put(from, b); });
+            Doc.Change(copy ? L.T("Kopieren") : L.T("Tauschen"), Icons.Both(new[] { from, to }), () => { string fa = Icons.FaceOf(from), fb = Icons.FaceOf(to); if (fa != null && fb != null) { var x = Doc.Has(fa) ? Doc.Get(fa).Clone() : null; var y = Doc.Has(fb) ? Doc.Get(fb).Clone() : null; Doc.Put(fb, copy && x != null ? x.Copy() : x); if (!copy) Doc.Put(fa, y); } var a = Doc.Get(from).Clone(); var b = Doc.Has(to) ? Doc.Get(to).Clone() : null; Doc.Put(to, copy ? a.Copy() : a); if (!copy) Doc.Put(from, b); });
         }
 
         // ---------- Bilder hereinholen ----------
@@ -205,13 +206,14 @@ namespace RumbleStudio
         static string[] Expand(IEnumerable<string> paths) { return paths.SelectMany(p => Directory.Exists(p) ? Directory.GetFiles(p).Where(f => kinds.Contains(Path.GetExtension(f).ToLowerInvariant())).OrderBy(f => f, StringComparer.CurrentCultureIgnoreCase) : new[] { p }.AsEnumerable()).ToArray(); }
         void DropOn(IDataObject d, Slot target)
         {
-            if (d.GetDataPresent(DataFormats.FileDrop)) { var f = (string[])d.GetData(DataFormats.FileDrop); if (f.Length == 1 && IsProject(f[0])) { OpenProject(f[0]); return; } if (f.Length == 1 && Path.GetExtension(f[0]).ToLowerInvariant() == ".pak") { InspectPak(f[0]); return; } AddFiles(Expand(f), target); }
+            if (d.GetDataPresent(DataFormats.FileDrop)) { var f = (string[])d.GetData(DataFormats.FileDrop); if (f.Length == 1 && IsProject(f[0])) { OpenProject(f[0]); return; } var paks = f.Where(IsMod).ToArray(); if (paks.Length > 0) { var ignore = OpenMods(paks); if (paks.Length < f.Length) f = f.Where(x => !IsMod(x)).ToArray(); else return; if (Expand(f).Length == 0) return; } AddFiles(Expand(f), target); }
             else if (d.GetDataPresent(DataFormats.Bitmap)) AddBitmap(d.GetData(DataFormats.Bitmap) as BitmapSource, target);
         }
+        static bool IsMod(string p) { return Path.GetExtension(p).ToLowerInvariant() == ".pak"; }
         static bool IsProject(string p) { var e = Path.GetExtension(p).ToLowerInvariant(); return e == ".motiv" || e == ".rumble"; }
         void PickImages(Slot target, Slot[] spread = null)
         {
-            var d = new Microsoft.Win32.OpenFileDialog { Title = L.T("Bilder auswählen"), Multiselect = true, Filter = L.T("Bilder|") + string.Join(";", kinds.Select(k => "*" + k)) }; if (d.ShowDialog(Window) == true) AddFiles(d.FileNames, target, spread);
+            var d = new Microsoft.Win32.OpenFileDialog { Title = L.T("Bilder auswählen"), Multiselect = true, Filter = Page.Category == Category.Title ? FilmPattern : L.T("Bilder|") + string.Join(";", kinds.Select(k => "*" + k)) }; if (d.ShowDialog(Window) == true) AddFiles(d.FileNames, target, spread);
         }
         void AddBitmap(BitmapSource b, Slot target)
         {
@@ -221,7 +223,8 @@ namespace RumbleStudio
         /// <summary>Liest Bilder parallel ein. Unlesbare werden gemeldet, der Rest kommt trotzdem an.</summary>
         public async Task AddFiles(string[] files, Slot target, Slot[] spread = null)
         {
-            if (files.Length == 0 || busy) return; busy = true; int blocked = 0; var problems = new List<string>(); if (!Filter.Ready) ShowToast(L.T("Bildfilter wird gestartet, das kann ein paar Sekunden dauern …"), false); else if (files.Length > 3) ShowToast(files.Length + L.T(" Bilder werden gelesen …"), false);
+            if (files.Length == 0 || busy) return; var film = Page.Category == Category.Title ? files.FirstOrDefault(Clip.Moves) : null; if (film != null) { await AddFilm(film); return; }
+            if (files.Any(f => Clip.Maybe(f) && !kinds.Contains(Path.GetExtension(f).ToLowerInvariant()))) { files = files.Where(f => !Clip.Maybe(f) || kinds.Contains(Path.GetExtension(f).ToLowerInvariant())).ToArray(); ShowToast(L.T("Videos gehen nur beim Titelbild. Klick links auf „Titelbild“ und zieh es dort hinein.")); if (files.Length == 0) return; } busy = true; int blocked = 0; var problems = new List<string>(); if (!Filter.Ready) ShowToast(L.T("Bildfilter wird gestartet, das kann ein paar Sekunden dauern …"), false); else if (files.Length > 3) ShowToast(files.Length + L.T(" Bilder werden gelesen …"), false);
             try
             {
                 var loaded = await Task.Run(() => files.AsParallel().AsOrdered().WithDegreeOfParallelism(4).Select(f => { try { var a = ImageAsset.FromFile(f); Bitmaps.Image(a, 480, new Adjust()); if (Filter.Blocks(a)) { lock (problems) blocked++; return null; } return a; } catch (Exception e) { lock (problems) problems.Add(e is InvalidDataException ? e.Message : L.T("„") + Path.GetFileName(f) + L.T("“ lässt sich nicht lesen.")); return null; } }).Where(a => a != null).ToArray());
@@ -234,10 +237,10 @@ namespace RumbleStudio
             if (spread != null) { Spread(images, spread); return; }
             if (Slot != null && images.Length == 1) { AddLayer(ImageLayer(images[0], Slot), images[0]); return; }
             if (OnPlates && target == null && Selection.Count == 0) { var free = Shown.Where(s => !Doc.Has(s.Id)).ToArray(); Spread(images, free.Length > 0 ? free : Shown); return; }
-            var slots = Page.Slots; int start = target == null ? -1 : Array.IndexOf(slots, target); Slot[] goal;
+            var slots = target == null ? Shown : Page.Slots; int start = target == null ? -1 : Array.IndexOf(slots, target); Slot[] goal;
             if (target != null) goal = slots.Skip(start).Take(images.Length).ToArray(); else if (Selection.Count > 0) goal = slots.Where(s => Selection.Contains(s.Id)).Take(images.Length).ToArray(); else goal = slots.Where(s => !Doc.Has(s.Id)).Take(images.Length).ToArray();
             if (goal.Length == 0) { ShowToast(L.T("Hier ist kein Platz mehr frei. Zieh ein Bild direkt auf eine Kachel, um sie zu ersetzen.")); return; }
-            Doc.Change(goal.Length == 1 ? L.T("Bild einsetzen") : L.F("{0} Bilder einsetzen", goal.Length), goal.Select(s => s.Id), () => { for (int i = 0; i < goal.Length; i++) { var m = new Motif(); m.Layers.Add(ImageLayer(images[i], goal[i])); Doc.Put(goal[i].Id, m); } });
+            Doc.Change(goal.Length == 1 ? L.T("Bild einsetzen") : L.F("{0} Bilder einsetzen", goal.Length), Icons.Both(goal.Select(s => s.Id)), () => { for (int i = 0; i < goal.Length; i++) { var m = new Motif(); m.Layers.Add(ImageLayer(images[i], goal[i])); Doc.Put(goal[i].Id, m); Icons.Fresh(Doc, goal[i].Id); } });
             if (goal.Length < images.Length) ShowToast(images.Length - goal.Length + L.T(" Bilder passten nicht mehr auf die freien Plätze.")); else if (goal.Length == 1 && images.Length == 1) Open(goal[0]);
         }
         void AddLayer(Layer l, ImageAsset img)
@@ -272,17 +275,17 @@ namespace RumbleStudio
             try
             {
                 bool ours = Clipboard.ContainsText() && Clipboard.GetText() == clipStamp; var goal = Slot ?? Page.Slots.FirstOrDefault(s => Selection.Contains(s.Id));
-                if (ours && clipLayer != null && Slot != null) { var l = clipLayer.Copy(); l.X += 0.03; l.Y += 0.03; Doc.Change(L.T("Ebene einfügen"), new[] { Slot.Id }, () => { Doc.Ensure(Slot.Id).Layers.Add(l); Stage.Selected = l.Id; }); UpdateHead(); BuildSide(); return; }
-                if (ours && clipMotif != null) { var ids = Slot != null ? new[] { Slot.Id } : Selection.ToArray(); if (ids.Length > 0) Doc.Change(L.T("Motiv einfügen"), ids, () => { foreach (var i in ids) Doc.Put(i, clipMotif.Copy()); }); if (Slot != null) Open(Slot); return; }
+                if (ours && clipLayer != null && Slot != null) { var l = clipLayer.Copy(); if (l.Film != null) { l.Image = l.Image; l.Film = null; } l.X += 0.03; l.Y += 0.03; Doc.Change(L.T("Ebene einfügen"), new[] { Slot.Id }, () => { Doc.Ensure(Slot.Id).Layers.Add(l); Stage.Selected = l.Id; }); UpdateHead(); BuildSide(); return; }
+                if (ours && clipMotif != null) { var ids = Slot != null ? new[] { Slot.Id } : Selection.ToArray(); if (ids.Length > 0) Doc.Change(L.T("Motiv einfügen"), Icons.Both(ids), () => { foreach (var i in ids) Icons.Fresh(Doc, i); foreach (var i in ids) Doc.Put(i, i == "title" ? clipMotif.Copy() : clipMotif.Copy().Frozen()); }); if (Slot != null) Open(Slot); return; }
                 if (Clipboard.ContainsFileDropList()) AddFiles(Expand(Clipboard.GetFileDropList().Cast<string>()), goal); else if (Clipboard.ContainsImage()) AddBitmap(Clipboard.GetImage(), goal); else ShowToast(L.T("In der Zwischenablage liegt kein Bild."));
             }
             catch (System.Runtime.InteropServices.COMException) { ShowToast(L.T("Die Zwischenablage ist gerade belegt. Bitte noch einmal versuchen.")); }
         }
-        public void ClearSelection() { var ids = Selection.Where(Doc.Has).ToArray(); if (ids.Length == 0) return; Doc.Change(ids.Length == 1 ? L.T("Leeren") : L.F("{0} Plätze leeren", ids.Length), ids, () => { foreach (var i in ids) Doc.Put(i, null); }); Selection.Clear(); RefreshTiles(); BuildSide(); ShowToast(ids.Length == 1 ? L.T("1 Platz geleert.") : L.F("{0} Plätze geleert.", ids.Length), true, true); }
+        public void ClearSelection() { var ids = Selection.Where(Doc.Has).ToArray(); if (ids.Length == 0) return; Doc.Change(ids.Length == 1 ? L.T("Leeren") : L.F("{0} Plätze leeren", ids.Length), Icons.Both(ids), () => { foreach (var i in ids) { Doc.Put(i, null); Icons.Fresh(Doc, i); } }); Selection.Clear(); RefreshTiles(); BuildSide(); ShowToast(ids.Length == 1 ? L.T("1 Platz geleert.") : L.F("{0} Plätze geleert.", ids.Length), true, true); }
 
         // ---------- Spielansicht ----------
         public void SetOriginal(bool on) { if (Slot == null || !Doc.Has(Slot.Id) || Originals.Get(Slot) == null) return; Stage.ShowGame = false; Stage.ShowOriginal = on; UpdateHead(); UpdateNote(); Stage.InvalidateVisual(); }
-        public void SetGame(bool on) { if (Slot == null || !Doc.Has(Slot.Id)) return; Stage.ShowOriginal = false; Stage.ShowGame = on; Stage.Game = null; if (on) QueueGame(); UpdateHead(); UpdateNote(); Stage.InvalidateVisual(); }
+        public void SetGame(bool on) { if (Slot == null || !Doc.Has(Slot.Id) || on && Doc.Get(Slot.Id).Moving != null) return; StopFilm(); Stage.ShowOriginal = false; Stage.ShowGame = on; Stage.Game = null; if (on) QueueGame(); UpdateHead(); UpdateNote(); Stage.InvalidateVisual(); }
         void QueueGame() { gameTimer.Stop(); gameTimer.Start(); }
         async Task RenderGame()
         {
@@ -290,12 +293,12 @@ namespace RumbleStudio
             try { var g = await RenderThread.Heavy(() => Composer.Game(slot, snap)); if (Slot != slot || !Stage.ShowGame) return; Stage.Game = g.Image; stageNote.Text = g.Format == "B8G8R8A8" ? L.T("Unkomprimierte Textur, ") + g.W + " × " + g.H + L.T(". Hier geht nichts verloren.") : L.T("Textur ") + g.W + " × " + g.H + " in " + g.Format + L.T(". Übereinstimmung mit dem Entwurf: ") + g.Psnr.ToString("0.0") + " dB (" + (g.Psnr >= 36 ? L.T("sehr gut") : g.Psnr >= 31 ? L.T("gut") : L.T("sichtbare Kompression")) + ")."; Stage.InvalidateVisual(); if (rev != Doc.Revision) QueueGame(); }
             catch (Exception e) { ShowToast(L.T("Spielansicht nicht möglich: ") + e.Message); }
         }
-        void UpdateNote() { stageNote.Text = Slot == null || !Doc.Has(Slot.Id) ? "" : Stage.ShowOriginal ? L.T("Das ist das Original aus dem Spiel, als kleine Vorschau.") : Stage.ShowGame ? L.T("Wird berechnet …") : L.T("Ziehen verschiebt, Mausrad ändert die Größe, Pfeiltasten rücken fein."); }
+        void UpdateNote() { FilmStatus(); stageNote.Text = Slot == null || !Doc.Has(Slot.Id) ? "" : Stage.ShowOriginal ? L.T("Das ist das Original aus dem Spiel, als kleine Vorschau.") : Stage.ShowGame ? L.T("Wird berechnet …") : L.T("Ziehen verschiebt, Mausrad ändert die Größe, Pfeiltasten rücken fein."); }
 
         // ---------- Verdrahtung ----------
         void Wire()
         {
-            Action<string, Action> on = (n, a) => Get<Button>(n).Click += (s, e) => Guard(a); on("ToastUndo", () => { HideToast(); Doc.Undo(); }); on("Undo", Doc.Undo); on("Redo", Doc.Redo); on("Back", Back); on("New", NewProject); on("Open", () => OpenProject(null)); on("Save", () => SaveProject(false)); on("Export", ExportSheet); on("More", () => { var m = MoreMenu(); m.PlacementTarget = Get<Button>("More"); m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; m.IsOpen = true; });
+            Action<string, Action> on = (n, a) => Get<Button>(n).Click += (s, e) => Guard(a); on("ToastUndo", () => { HideToast(); Doc.Undo(); }); on("Undo", Doc.Undo); on("Redo", Doc.Redo); on("Back", Back); on("New", NewProject); on("Open", () => OpenProject(null)); on("OpenMod", () => { var ignore = OpenMods(null); }); on("Save", () => SaveProject(false)); on("Export", ExportSheet); on("More", () => { var m = MoreMenu(); m.PlacementTarget = Get<Button>("More"); m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; m.IsOpen = true; });
             Window.SourceInitialized += (s, e) => ApplyTitleBar();
             gameTimer.Tick += (s, e) => { var ignore = RenderGame(); }; toastTimer.Tick += (s, e) => HideToast(); saveTimer.Tick += (s, e) => AutoSave(); saveTimer.Start();
             // Der Knopf in der Meldung gilt nur für genau diesen Schritt. Kommt ein neuer dazu, verschwindet er.
@@ -322,7 +325,7 @@ namespace RumbleStudio
             else if (k == Key.Escape) { if (search.IsKeyboardFocused) a = () => { if (search.Text != "") search.Text = ""; else Keyboard.ClearFocus(); }; else if (typing) a = () => Stage.Focus(); else if (Slot != null) a = Back; else a = () => { Selection.Clear(); RefreshTiles(); BuildSide(); }; }
             else if (!typing)
             {
-                if (k == Key.Delete) { if (Slot != null) a = RemoveLayer; else a = ClearSelection; } else if (Slot != null && k == Key.PageUp) a = () => Neighbor(-1); else if (Slot != null && k == Key.PageDown) a = () => Neighbor(1); else if (Slot != null && k == Key.G) a = () => SetGame(!Stage.ShowGame); else if (Slot != null && k == Key.O) a = () => SetOriginal(!Stage.ShowOriginal); else if (Slot != null && k == Key.T) a = AddText;
+                if (k == Key.Delete) { if (Slot != null) a = RemoveLayer; else a = ClearSelection; } else if (Slot != null && k == Key.PageUp) a = () => Neighbor(-1); else if (Slot != null && k == Key.PageDown) a = () => Neighbor(1); else if (Slot != null && k == Key.G) a = () => SetGame(!Stage.ShowGame); else if (Slot != null && k == Key.O) a = () => SetOriginal(!Stage.ShowOriginal); else if (Slot != null && k == Key.T) a = AddText; else if (Slot != null && Slot.Id == "title" && k == Key.Space && CurrentFilm != null && !(Keyboard.FocusedElement is System.Windows.Controls.Primitives.ButtonBase)) a = TogglePlay;
                 else if (Slot != null && Stage.IsKeyboardFocused && Stage.Current != null && !Stage.ShowGame && !Stage.ShowOriginal && (k == Key.Left || k == Key.Right || k == Key.Up || k == Key.Down)) { double d = shift ? 10 : 1; a = () => Doc.Change(L.T("Verschieben"), new[] { Slot.Id }, () => { var l = Stage.Current; if (k == Key.Left) l.X -= d / Slot.W; if (k == Key.Right) l.X += d / Slot.W; if (k == Key.Up) l.Y -= d / Slot.H; if (k == Key.Down) l.Y += d / Slot.H; }); }
             }
             if (a != null) { e.Handled = true; Guard(a); }

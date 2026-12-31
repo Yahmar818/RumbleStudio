@@ -21,6 +21,7 @@ namespace RumbleStudio
 
         static Item Get(string key, Func<Item> make)
         {
+            if (key.StartsWith("bild:", StringComparison.Ordinal)) return make();
             lock (map) { LinkedListNode<Item> n; if (map.TryGetValue(key, out n)) { order.Remove(n); order.AddFirst(n); return n.Value; } }
             var item = make(); item.Key = key; item.Size = (long)item.W * item.H * 4;
             lock (map)
@@ -39,7 +40,7 @@ namespace RumbleStudio
             {
                 if (side == 0) return new Item { Raw = a.Decode(), W = a.W, H = a.H };
                 double s = Math.Min(1, (double)side / Math.Max(a.W, a.H)); int w = Math.Max(1, (int)Math.Round(a.W * s)), h = Math.Max(1, (int)Math.Round(a.H * s));
-                Item from = side < 1600 ? Raw(a, 1600) : new Item { Raw = a.Decode(), W = a.W, H = a.H };
+                Item from = side < 1600 && a.Raw == null ? Raw(a, 1600) : new Item { Raw = a.Decode(), W = a.W, H = a.H };
                 return new Item { Raw = Pixels.Resize(from.Raw, from.W, from.H, w, h), W = w, H = h };
             });
         }
@@ -50,12 +51,13 @@ namespace RumbleStudio
         }
         public static BitmapSource Image(ImageAsset a, int side, Adjust adj)
         {
+            if (a.Screen != null) return a.Screen;
             return Get(a.Id + "/img" + side + "/" + adj.Key, () => { int w, h; var b = Bytes(a, side, adj, out w, out h); return new Item { Image = Pixels.ToBitmap(b, w, h), W = w, H = h }; }).Image;
         }
         /// <summary>Kleine, weichgezeichnete und abgedunkelte Fassung als Hintergrund.</summary>
         public static BitmapSource Backdrop(ImageAsset a, Adjust adj)
         {
-            var c = adj.Clone(); c.Blur = 0; c.Sharpen = 0;
+            if (a.Behind != null) return a.Behind; var c = adj.Clone(); c.Blur = 0; c.Sharpen = 0;
             return Get(a.Id + "/back/" + c.Key, () =>
             {
                 int w, h; var b = Pixels.Blur(Bytes(a, 200, c, out w, out h), w, h, 6);
@@ -95,6 +97,8 @@ namespace RumbleStudio
         }
 
         // ---------- Vorschau: schnell, für Bildschirm und Kacheln ----------
+        /// <summary>Icons haben keinen Hintergrund, solange man keine Farbe wählt.</summary>
+        static bool Open(Motif m, bool clear) { return clear && m.Backdrop == RumbleStudio.Backdrop.Blur; }
         static void Backdrop(DrawingContext dc, Motif m, double w, double h)
         {
             dc.DrawRectangle(B(m.Color), null, new Rect(0, 0, w, h)); var l = m.Base; if (m.Backdrop != RumbleStudio.Backdrop.Blur || l == null) return;
@@ -107,9 +111,9 @@ namespace RumbleStudio
             dc.PushOpacity(l.Opacity / 100); dc.PushTransform(new TranslateTransform(w * (0.5 + l.X), h * (0.5 + l.Y))); dc.PushTransform(new RotateTransform(l.Angle)); dc.PushTransform(new ScaleTransform(l.Flip ? -1 : 1, 1));
             draw(); dc.Pop(); dc.Pop(); dc.Pop(); dc.Pop();
         }
-        public static void Draw(DrawingContext dc, Motif m, double w, double h, int side)
+        public static void Draw(DrawingContext dc, Motif m, double w, double h, int side, bool clear = false)
         {
-            dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h))); Backdrop(dc, m, w, h);
+            dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h))); if (!Open(m, clear)) Backdrop(dc, m, w, h);
             foreach (var l in m.Layers.Where(x => x.Visible && x.Opacity > 0))
                 Place(dc, l, w, h, () => { if (l.Kind == LayerKind.Text) DrawText(dc, l, w, h); else { var s = l.Measure(w, h); dc.DrawImage(Bitmaps.Image(l.Image, side, l.Adjust), new Rect(-s.Width / 2, -s.Height / 2, s.Width, s.Height)); } });
             dc.Pop();
@@ -122,7 +126,7 @@ namespace RumbleStudio
         public static BitmapSource Thumb(Slot slot, Motif m, int maxW, int maxH)
         {
             double s = Math.Min((double)maxW / slot.W, (double)maxH / slot.H); int w = Math.Max(1, (int)(slot.W * s)), h = Math.Max(1, (int)(slot.H * s));
-            return Raster(w, h, BitmapScalingMode.HighQuality, dc => { dc.PushTransform(new ScaleTransform((double)w / slot.W, (double)h / slot.H)); Draw(dc, m, slot.W, slot.H, 480); dc.Pop(); });
+            return Raster(w, h, BitmapScalingMode.HighQuality, dc => { dc.PushTransform(new ScaleTransform((double)w / slot.W, (double)h / slot.H)); Draw(dc, m, slot.W, slot.H, 480, slot.Clear); dc.Pop(); });
         }
 
         // ---------- Export: pixelgenau ----------
@@ -133,8 +137,8 @@ namespace RumbleStudio
         public static byte[] Render(Slot slot, Motif m, int pw, int ph)
         {
             double sx = (double)pw / slot.W, sy = (double)ph / slot.H; int W = slot.W, H = slot.H;
-            var img = Raster(pw, ph, BitmapScalingMode.HighQuality, dc => { dc.PushTransform(new ScaleTransform(sx, sy)); Backdrop(dc, m, W, H); dc.Pop(); });
-            var canvas = Pixels.FromBitmap(img);
+            bool open = Open(m, slot.Clear);
+            var canvas = open ? new byte[pw * ph * 4] : Pixels.FromBitmap(Raster(pw, ph, BitmapScalingMode.HighQuality, dc => { dc.PushTransform(new ScaleTransform(sx, sy)); Backdrop(dc, m, W, H); dc.Pop(); }));
             foreach (var l in m.Layers.Where(x => x.Visible && x.Opacity > 0))
             {
                 byte[] top;
@@ -142,8 +146,24 @@ namespace RumbleStudio
                 else top = ImageLayer(l, W, H, pw, ph, sx, sy);
                 if (top != null) Pixels.Over(canvas, top);
             }
-            for (int i = 3; i < canvas.Length; i += 4) canvas[i] = 255;
+            if (!open) for (int i = 3; i < canvas.Length; i += 4) canvas[i] = 255;
             return canvas;
+        }
+        /// <summary>
+        /// Zeichnet die Bilder eines Videos nacheinander. Alles, was sich nicht bewegt, wird nur einmal berechnet:
+        /// was unter dem Video liegt und was darüber liegt.
+        /// </summary>
+        public static Func<ImageAsset, byte[]> Movie(Slot slot, Motif m, int pw, int ph)
+        {
+            double sx = (double)pw / slot.W, sy = (double)ph / slot.H; var film = m.Moving; int at = m.Layers.IndexOf(film); bool blur = m.Backdrop == RumbleStudio.Backdrop.Blur && m.Base == film; Func<IEnumerable<Layer>, Motif> only = x => { var c = m.Clone(); c.Layers = x.Select(l => l.Clone()).ToList(); return c; };
+            byte[] under = blur ? null : Render(slot, only(m.Layers.Take(at)), pw, ph), over = null; var above = m.Layers.Skip(at + 1).Where(l => l.Visible && l.Opacity > 0).ToArray(); if (above.Length > 0) { var clear = new Slot { Id = slot.Id, W = slot.W, H = slot.H, Clear = true }; var c = only(above); c.Backdrop = RumbleStudio.Backdrop.Blur; over = Render(clear, c, pw, ph); }
+            return img =>
+            {
+                var l = film.Clone(); l.Film = null; l.Image = img; byte[] canvas;
+                var top = ImageLayer(l, slot.W, slot.H, pw, ph, sx, sy); bool all = top != null; if (all) for (int i = 3; i < top.Length; i += 4) if (top[i] != 255) { all = false; break; } if (all) canvas = top;
+                else { if (blur) { var c = only(new[] { film }); c.Layers[0] = l; canvas = Pixels.FromBitmap(Raster(pw, ph, BitmapScalingMode.HighQuality, dc => { dc.PushTransform(new ScaleTransform(sx, sy)); Backdrop(dc, c, slot.W, slot.H); dc.Pop(); })); } else canvas = (byte[])under.Clone(); if (top != null) Pixels.Over(canvas, top); }
+                if (over != null) Pixels.Over(canvas, over); for (int i = 3; i < canvas.Length; i += 4) canvas[i] = 255; return canvas;
+            };
         }
         static byte[] ImageLayer(Layer l, double W, double H, int pw, int ph, double sx, double sy)
         {

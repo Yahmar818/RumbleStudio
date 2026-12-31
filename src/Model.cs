@@ -16,6 +16,8 @@ namespace RumbleStudio
     sealed class ImageAsset
     {
         public string Id, Name; public byte[] Bytes; public int W, H, Turn; public bool Mirror;
+        /// <summary>Nur bei Videobildern: schon entpackte Pixel und das Bild für den Schirm. Sie werden nicht zwischengespeichert.</summary>
+        public byte[] Raw; public BitmapSource Screen, Behind;
         public const int MaxBytes = 96 << 20; public const long MaxPixels = 120000000;
 
         public static ImageAsset FromFile(string path)
@@ -43,6 +45,7 @@ namespace RumbleStudio
         }
         public byte[] Decode()
         {
+            if (Raw != null) return Raw;
             using (var m = new MemoryStream(Bytes, false))
             {
                 BitmapSource f; try { f = BitmapDecoder.Create(m, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0]; }
@@ -60,9 +63,12 @@ namespace RumbleStudio
     {
         static int next; public int Id = System.Threading.Interlocked.Increment(ref next);
         public LayerKind Kind; public string Name = ""; public bool Visible = true; public double X, Y, Scale = 1, Angle, Opacity = 100; public bool Flip;
-        public ImageAsset Image; public Fit Fit; public Adjust Adjust = new Adjust();
+        public Film Film; ImageAsset image; public Fit Fit;
+        /// <summary>Das Bild der Ebene. Bei einem Video ist es das Bild, das gerade zu sehen ist.</summary>
+        public ImageAsset Image { get { var f = Film; return f == null ? image : f.Picture ?? image; } set { image = value; } }
+        public ImageAsset Still { get { return image; } } public Adjust Adjust = new Adjust();
         public string Text = "", Font = "Impact"; public bool Bold, Italic; public string Color = "#FFFFFF", Outline = "#111111"; public double OutlineWidth = 8, Shadow = 0;
-        public Layer Clone() { var l = (Layer)MemberwiseClone(); l.Adjust = Adjust.Clone(); return l; }
+        public Layer Clone() { var l = (Layer)MemberwiseClone(); l.Adjust = Adjust.Clone(); if (Film != null) l.Film = Film.Clone(); return l; }
         public Layer Copy() { var l = Clone(); l.Id = System.Threading.Interlocked.Increment(ref next); return l; }
         public int Quarter { get { return (((int)Math.Round(Angle / 90)) % 4 + 4) % 4; } }
 
@@ -86,10 +92,14 @@ namespace RumbleStudio
         public Motif Copy() { var m = Clone(); m.Layers = Layers.Select(l => l.Copy()).ToList(); return m; }
         public bool IsEmpty { get { return Layers.Count == 0; } }
         /// <summary>Alle Werte als Text, um echte Änderungen von leeren Schritten zu unterscheiden.</summary>
-        public string State { get { return Backdrop + Color + string.Concat(Layers.Select(l => string.Join("|", "\n" + l.Id, l.Name, l.Visible, l.X.ToString("R"), l.Y.ToString("R"), l.Scale.ToString("R"), l.Angle.ToString("R"), l.Opacity.ToString("R"), l.Flip, l.Image == null ? "" : l.Image.Id, l.Fit, l.Adjust.Key, l.Text, l.Font, l.Bold, l.Italic, l.Color, l.Outline, l.OutlineWidth.ToString("R"), l.Shadow.ToString("R")))); } }
+        public string State { get { return Backdrop + Color + string.Concat(Layers.Select(l => string.Join("|", "\n" + l.Id, l.Name, l.Visible, l.X.ToString("R"), l.Y.ToString("R"), l.Scale.ToString("R"), l.Angle.ToString("R"), l.Opacity.ToString("R"), l.Flip, l.Still == null ? "" : l.Still.Id, l.Film == null ? "" : l.Film.Key, l.Fit, l.Adjust.Key, l.Text, l.Font, l.Bold, l.Italic, l.Color, l.Outline, l.OutlineWidth.ToString("R"), l.Shadow.ToString("R")))); } }
         /// <summary>Wie State, aber ohne die Nummern der Ebenen: Kopien desselben Motivs sehen gleich aus und haben denselben Look.</summary>
         public string Look { get { var m = Clone(); foreach (var l in m.Layers) l.Id = 0; return m.State; } }
         public Layer Base { get { return Layers.FirstOrDefault(l => l.Kind == LayerKind.Image && l.Visible); } }
+        /// <summary>Die Ebene mit dem Video, wenn eines zu sehen ist.</summary>
+        public Layer Moving { get { return Layers.FirstOrDefault(l => l.Film != null && l.Visible && l.Opacity > 0); } }
+        /// <summary>Macht aus Videos Standbilder, für Plätze, die keine Videos können.</summary>
+        public Motif Frozen() { foreach (var l in Layers.Where(l => l.Film != null)) { l.Image = l.Image; l.Film = null; } return this; }
         public Layer Find(int id) { return Layers.FirstOrDefault(l => l.Id == id); }
     }
 
@@ -172,7 +182,7 @@ namespace RumbleStudio
                         new XAttribute("scale", N(l.Scale)), new XAttribute("angle", N(l.Angle)), new XAttribute("opacity", N(l.Opacity)), new XAttribute("flip", l.Flip ? 1 : 0));
                     if (l.Kind == LayerKind.Image)
                     {
-                        images[l.Image.Id] = l.Image; var a = l.Adjust;
+                        images[l.Image.Id] = l.Image; var a = l.Adjust; if (l.Film != null) x.Add(l.Film.Save());
                         x.Add(new XAttribute("image", l.Image.Id), new XAttribute("fit", l.Fit), new XAttribute("brightness", N(a.Brightness)), new XAttribute("contrast", N(a.Contrast)), new XAttribute("saturation", N(a.Saturation)),
                             new XAttribute("warmth", N(a.Warmth)), new XAttribute("sharpen", N(a.Sharpen)), new XAttribute("blur", N(a.Blur)));
                     }
@@ -221,7 +231,7 @@ namespace RumbleStudio
                     var doc = new Document();
                     foreach (var e in root.Elements("motif"))
                     {
-                        string slot = S(e, "slot", ""); if (Catalog.Find(slot) == null) { notes.Add(L.T("Unbekannter Platz übersprungen: ") + slot); continue; }
+                        string slot = S(e, "slot", ""); if (slot == "back") { if (doc.Has("box")) continue; slot = "box"; } if (Catalog.Find(slot) == null) { notes.Add(L.T("Unbekannter Platz übersprungen: ") + slot); continue; }
                         var m = new Motif { Backdrop = E(e, "backdrop", Backdrop.Blur), Color = Hex(S(e, "color", null), "#14161A") };
                         foreach (var x in e.Elements("layer"))
                         {
@@ -229,7 +239,7 @@ namespace RumbleStudio
                             if (l.Kind == LayerKind.Image)
                             {
                                 ImageAsset a; if (!images.TryGetValue(S(x, "image", ""), out a)) throw new InvalidDataException(L.T("Im Projekt fehlt ein Bild.")); l.Image = a; l.Fit = E(x, "fit", Fit.Fill);
-                                l.Adjust = new Adjust { Brightness = D(x, "brightness", 0, -100, 100), Contrast = D(x, "contrast", 0, -100, 100), Saturation = D(x, "saturation", 0, -100, 100), Warmth = D(x, "warmth", 0, -100, 100), Sharpen = D(x, "sharpen", 0, 0, 100), Blur = D(x, "blur", 0, 0, 100) };
+                                l.Adjust = new Adjust { Brightness = D(x, "brightness", 0, -100, 100), Contrast = D(x, "contrast", 0, -100, 100), Saturation = D(x, "saturation", 0, -100, 100), Warmth = D(x, "warmth", 0, -100, 100), Sharpen = D(x, "sharpen", 0, 0, 100), Blur = D(x, "blur", 0, 0, 100) }; if (x.Element("film") != null && slot == "title") l.Film = Film.Load(x.Element("film"), notes);
                             }
                             else { l.Text = (string)x.Element("text") ?? ""; l.Font = S(x, "font", "Impact"); l.Bold = B(x, "bold", false); l.Italic = B(x, "italic", false); l.Color = Hex(S(x, "fill", null), "#FFFFFF"); l.Outline = Hex(S(x, "outline", null), "#111111"); l.OutlineWidth = D(x, "outlineWidth", 8, 0, 40); l.Shadow = D(x, "shadow", 0, 0, 100); }
                             m.Layers.Add(l);
@@ -257,7 +267,7 @@ namespace RumbleStudio
                         string key = r.ReadString(); r.ReadInt32(); r.ReadInt32(); int mode = r.ReadByte(), turns = r.ReadInt32(); double x = r.ReadDouble(), y = r.ReadDouble(), zoom = r.ReadDouble();
                         string title = r.ReadString(), tag = r.ReadString(); bool label = r.ReadBoolean(); int accent = r.ReadInt32(); if (!r.ReadBoolean()) continue;
                         string name = r.ReadString(); int len = r.ReadInt32(); if (len < 1 || len > ImageAsset.MaxBytes || len > r.BaseStream.Length - r.BaseStream.Position) throw new InvalidDataException(L.T("Die Projektdatei ist beschädigt."));
-                        var bytes = r.ReadBytes(len); if (Catalog.Find(key) == null) { notes.Add(L.T("„") + key + L.T("“ gibt es hier nicht und wurde ausgelassen.")); continue; }
+                        var bytes = r.ReadBytes(len); if (key == "back") { if (doc.Has("box")) continue; key = "box"; } if (Catalog.Find(key) == null) { notes.Add(L.T("„") + key + L.T("“ gibt es hier nicht und wurde ausgelassen.")); continue; }
                         var m = new Motif { Backdrop = Backdrop.Color, Color = "#10141C" };
                         m.Layers.Add(new Layer { Kind = LayerKind.Image, Name = name, Image = ImageAsset.FromBytes(name, bytes), Fit = mode == 0 ? Fit.Fill : mode == 1 ? Fit.Contain : Fit.Stretch, Angle = turns * 90 % 360, X = x, Y = y, Scale = zoom });
                         if (label)

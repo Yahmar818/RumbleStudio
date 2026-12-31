@@ -15,7 +15,7 @@ namespace RumbleStudio
     {
         public const int W = 664, H = 112, Round = 9;
         // Nummer im Spiel | Anzeigename | weitere Suchwörter
-        const string Figures = "001|Deku|Izuku Midoriya;002|Bakugo|Katsuki;003|Uraraka|Ochaco;004|Todoroki|Shoto;005|Iida|Tenya;006|Tsuyu|Asui Froppy;007|Kaminari|Denki;008|Kirishima|Eijiro;009|Jiro|Kyoka;010|Momo|Yaoyorozu;011|Tokoyami|Fumikage;012|All Might|Toshinori;013|Aizawa|Eraser Head Shota;015|Shigaraki|Tomura;016|All For One|AFO;017|Dabi|Toya;018|Toga|Himiko;023|Endeavor|Enji Todoroki;024|Mirio|Togata Lemillion;025|Nejire|Hado;026|Tamaki|Amajiki Suneater;034|Overhaul|Chisaki;037|Twice|Jin;038|Mr. Compress|Atsuhiro;043|Hawks|Keigo;046|Kendo|Itsuka;100|Mt. Lady|Yu;101|Cementoss|;102|Ibara|Shiozaki;103|Kurogiri|;104|Monoma|Neito;105|Shinso|Hitoshi;108|Gentle Criminal|;109|Present Mic|Hizashi;111|Mirko|Rumi;114|Star and Stripe|Cathleen;115|Lady Nagant|Kaina;200|All Might (2)|Armored Toshinori;201|All For One (2)|AFO jung young;202|Deku (2)|Izuku Midoriya OFA;203|Dabi (2)|Toya;204|Todoroki (2)|Shoto";
+        const string Figures = "093|La Brava|Manami;001|Deku|Izuku Midoriya;002|Bakugo|Katsuki;003|Uraraka|Ochaco;004|Todoroki|Shoto;005|Iida|Tenya;006|Tsuyu|Asui Froppy;007|Kaminari|Denki;008|Kirishima|Eijiro;009|Jiro|Kyoka;010|Momo|Yaoyorozu;011|Tokoyami|Fumikage;012|All Might|Toshinori;013|Aizawa|Eraser Head Shota;015|Shigaraki|Tomura;016|All For One|AFO;017|Dabi|Toya;018|Toga|Himiko;023|Endeavor|Enji Todoroki;024|Mirio|Togata Lemillion;025|Nejire|Hado;026|Tamaki|Amajiki Suneater;034|Overhaul|Chisaki;037|Twice|Jin;038|Mr. Compress|Atsuhiro;043|Hawks|Keigo;046|Kendo|Itsuka;100|Mt. Lady|Yu;101|Cementoss|;102|Ibara|Shiozaki;103|Kurogiri|;104|Monoma|Neito;105|Shinso|Hitoshi;108|Gentle Criminal|;109|Present Mic|Hizashi;111|Mirko|Rumi;114|Star and Stripe|Cathleen;115|Lady Nagant|Kaina;200|All Might (2)|Armored Toshinori;201|All For One (2)|AFO jung young;202|Deku (2)|Izuku Midoriya OFA;203|Dabi (2)|Toya;204|Todoroki (2)|Shoto";
         // Schilder ohne feste Regel, erkennbar an ihrer Farbe
         const string Special = "1001101|Grau;1001102|Mint;1001103|Blau;1001104|Rot;1001105|Sterne;1002401|Gold|10000;1002402|Gold|12 K.O.;1002403|Lila|15000;1002404|Lila|16 K.O.;4011202|Blau;4011203|Türkis;4013202|Türkis;4013203|Grün;4013204|Türkis|2;4014202|Blau;4014203|Vigilante|1;4014204|Vigilante|2;4014205|Vigilante|3;4015202|Grün;4015203|Türkis;4015204|Vigilante|1;4015205|Vigilante|2;4015206|Vigilante|3;4015207|Vigilante|4;4015208|Vigilante|5;4016202|Blau;4016203|Türkis;4017202|Grün;4017203|Türkis;4018201|Blau;4018202|Grün;4019201|Grün|1;4019202|Grün|2;4020202|Grün";
         // Verlauf für leere Plätze, damit man sein Schild an der Farbe wiederfindet
@@ -23,6 +23,9 @@ namespace RumbleStudio
 
         static readonly Dictionary<string, Brush> brushes = Tones.Split(';').Select(x => x.Split('|')).ToDictionary(x => x[0], x => { var b = new LinearGradientBrush(Painter.C(x[1]), Painter.C(x[2]), 0); b.Freeze(); return (Brush)b; });
         public static Brush Tone(string name) { Brush b; return name != null && brushes.TryGetValue(name, out b) ? b : null; }
+
+        /// <summary>Nummer, Anzeigename und Suchwörter einer Figur.</summary>
+        public static string[] Figure(string nr) { return Figures.Split(';').Select(x => x.Split('|')).FirstOrDefault(x => x[0] == nr) ?? new[] { nr, L.T("Figur ") + nr, "" }; }
 
         /// <summary>Legt für jede Vorlage einen Platz an: erst die allgemeinen, dann die Figuren von A bis Z, zuletzt die Seasons.</summary>
         public static IEnumerable<Slot> Make(IEnumerable<TextureTemplate> textures)
@@ -72,7 +75,7 @@ namespace RumbleStudio
 
     /// <summary>
     /// BC7 im Modus 6: ein Farbverlauf je Block mit 16 Stufen, Deckkraft inklusive. Das reicht für alles, was die App selbst schreibt.
-    /// Blöcke fremder Programme in anderen Modi werden nicht entpackt.
+    /// Blöcke fremder Programme in anderen Modi entpackt Bc7Any.
     /// </summary>
     static class Bc7
     {
@@ -152,14 +155,14 @@ namespace RumbleStudio
         readonly TextBox search = new TextBox { Width = 190, Height = 32, Padding = new Thickness(14, 3, 3, 2) }; Grid searchBox;
         bool OnPlates { get { return Page.Category == Category.Plate; } }
         /// <summary>Plätze, die gerade auf der Wand zu sehen sind.</summary>
-        public Slot[] Shown { get { if (!OnPlates || search.Text.Trim() == "") return Page.Slots; var w = search.Text.Trim().ToLowerInvariant().Split(' ').Where(x => x != "").ToArray(); return Page.Slots.Where(s => w.All(s.Words.Contains)).ToArray(); } }
+        public Slot[] Shown { get { if (!Grouped || search.Text.Trim() == "") return Page.Slots; var w = search.Text.Trim().ToLowerInvariant().Split(' ').Where(x => x != "").ToArray(); return Page.Slots.Where(s => w.All(s.Words.Contains)).ToArray(); } }
 
         UIElement SearchBox()
         {
             if (searchBox != null) return searchBox; searchBox = new Grid(); searchBox.Children.Add(search); System.Windows.Automation.AutomationProperties.SetName(search, L.T("Figur suchen"));
             var icon = new TextBlock { Text = "\uE721", FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 13, Margin = new Thickness(9, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, IsHitTestVisible = false }; var hint = new TextBlock { Text = L.T("Figur suchen"), Margin = new Thickness(31, 0, 0, 1), VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
             foreach (var t in new[] { icon, hint }) { t.SetResourceReference(TextBlock.ForegroundProperty, "DimInk"); searchBox.Children.Add(t); }
-            search.ToolTip = L.T("Strg+F"); search.TextChanged += (s, e) => { hint.Visibility = search.Text == "" ? Visibility.Visible : Visibility.Hidden; if (Slot != null || !OnPlates) return; Selection.Clear(); BuildWall(); BuildSide(); }; return searchBox;
+            search.ToolTip = L.T("Strg+F"); search.TextChanged += (s, e) => { hint.Visibility = search.Text == "" ? Visibility.Visible : Visibility.Hidden; if (Slot != null || !Grouped) return; Selection.Clear(); BuildWall(); BuildSide(); }; return searchBox;
         }
         /// <summary>Überschrift einer Figur mit dem Knopf, der ein Bild auf alle ihre Schilder legt.</summary>
         UIElement PlateHead(string name, Slot[] slots)
@@ -190,9 +193,9 @@ namespace RumbleStudio
         /// <summary>Verteilt Bilder reihum auf viele Plätze. Der Ausschnitt wird je Bild nur einmal gesucht.</summary>
         void Spread(ImageAsset[] images, Slot[] goal)
         {
-            if (goal.Length == 0 || images.Length == 0) return; var ready = images.Take(goal.Length).Select(a => ImageLayer(a, goal[0])).ToArray();
-            Doc.Change(L.F("{0} Schilder belegen", goal.Length), goal.Select(s => s.Id), () => { for (int i = 0; i < goal.Length; i++) { var m = new Motif(); m.Layers.Add(ready[i % ready.Length].Copy()); Doc.Put(goal[i].Id, m); } }); ShowToast(L.F("{0} Schilder belegt.", goal.Length), true, true);
+            if (goal.Length == 0 || images.Length == 0) return; var ready = new Dictionary<string, Layer>(); Func<int, Slot, Layer> layer = (i, s) => { Layer l; string key = i + "|" + s.W + "x" + s.H; if (!ready.TryGetValue(key, out l)) ready[key] = l = ImageLayer(images[i], s); return l.Copy(); };
+            Doc.Change(L.F("{0} Schilder belegen", goal.Length), goal.Select(s => s.Id), () => { for (int i = 0; i < goal.Length; i++) { var m = new Motif(); m.Layers.Add(layer(i % images.Length, goal[i])); Doc.Put(goal[i].Id, m); } }); ShowToast(L.F("{0} Schilder belegt.", goal.Length), true, true);
         }
-        void FindPlate() { if (!OnPlates) Show(Pages.First(p => p.Category == Category.Plate)); else if (Slot != null) Back(); search.Focus(); search.SelectAll(); }
+        void FindPlate() { if (!Grouped) Show(Pages.First(p => p.Category == Category.Plate)); else if (Slot != null) Back(); search.Focus(); search.SelectAll(); }
     }
 }

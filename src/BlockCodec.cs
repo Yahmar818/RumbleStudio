@@ -210,10 +210,10 @@ namespace RumbleStudio
             else { for (int i = 1; i < 5; i++) r[i + 1] = ((5 - i) * a0 + i * a1) / 5; r[6] = 0; r[7] = 255; }
         }
 
-        /// <summary>Entpackt eine Textur. null heißt: BC7-Blöcke in einem Modus, den die App nicht liest.</summary>
+        /// <summary>Entpackt eine Textur.</summary>
         public static byte[] Decode(byte[] src, int offset, int w, int h, string format)
         {
-            if (format == "BC7") return Bc7.Decode(src, offset, w, h);
+            if (format == "BC7") return Bc7.Decode(src, offset, w, h) ?? Bc7Any.Decode(src, offset, w, h);
             var d = new byte[w * h * 4];
             if (format == "B8G8R8A8") { Buffer.BlockCopy(src, offset, d, 0, d.Length); return d; }
             int bw = (w + 3) / 4, bh = (h + 3) / 4, size = BlockSize(format);

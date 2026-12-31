@@ -20,7 +20,6 @@ namespace RumbleStudio
         public static void SlotView(Slot s, out Size view, out Rect art, out ImageSource frame)
         {
             if (s.Id == "hud") { view = new Size(256, 256); art = new Rect(69, 45, 117, 166); frame = CardParts.IconView; }
-            else if (s.Id == "back") { view = new Size(256, 360); art = new Rect(10, 11, 237, 336); frame = CardParts.RearView; }
             else if (s.Id == "box") { view = new Size(256, 360); art = new Rect(12, 10, 236, 337); frame = CardParts.FrontView; }
             else { view = new Size(s.W, s.H); art = new Rect(0, 0, s.W, s.H); frame = null; }
         }
@@ -30,7 +29,7 @@ namespace RumbleStudio
             return Painter.Raster(w, h, BitmapScalingMode.HighQuality, dc =>
             {
                 dc.PushTransform(new ScaleTransform(k, k)); dc.PushTransform(new TranslateTransform(a.X, a.Y)); dc.PushTransform(new ScaleTransform(a.Width / s.W, a.Height / s.H));
-                Painter.Draw(dc, m, s.W, s.H, 480); dc.Pop(); dc.Pop(); if (f != null) dc.DrawImage(f, new Rect(v)); dc.Pop();
+                Painter.Draw(dc, m, s.W, s.H, 480, s.Clear); dc.Pop(); dc.Pop(); if (f != null) dc.DrawImage(f, new Rect(v)); dc.Pop();
             });
         }
     }
@@ -64,18 +63,25 @@ namespace RumbleStudio
         Point TurnHandle(Layer l) { var c = Corners(l); var top = Mid(c[0], c[1]); var v = top - Center(l); if (v.Length < 1) v = new Vector(0, -1); v.Normalize(); return Pull(top + v * 26); }
         Point Center(Layer l) { return ToScreen(l).Transform(new Point(0, 0)); }
 
+        /// <summary>Karomuster hinter Motiven, die durchsichtig sein dürfen.</summary>
+        void Checker(DrawingContext dc, Rect r)
+        {
+            dc.DrawRectangle(Ui.Brush(this, "Raised"), null, r); dc.PushClip(new RectangleGeometry(r)); var b = Ui.Brush(this, "Lifted"); const double n = 14; for (int y = 0; y * n < r.Height; y++) for (int x = y % 2; x * n < r.Width; x += 2) dc.DrawRectangle(b, null, new Rect(r.X + x * n, r.Y + y * n, n, n)); dc.Pop();
+        }
+
         protected override void OnRender(DrawingContext dc)
         {
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize)); if (slot == null || ActualWidth < 40) return; Fit(); var m = Motif; var whole = new Rect(origin.X, origin.Y, view.Width * k, view.Height * k);
+            if (slot.Clear) Checker(dc, whole);
             if (ShowOriginal && Originals.Get(slot) != null) { dc.PushClip(new RectangleGeometry(whole, slot.Round * k, slot.Round * k)); dc.DrawImage(Originals.Get(slot), whole); dc.Pop(); return; }
             if (frame == null && slot.Round == 0) { var edge = whole; edge.Inflate(0.5, 0.5); dc.DrawRectangle(null, new Pen(Ui.Brush(this, "Line"), 1), edge); }
             if (ShowGame && Game != null) { dc.DrawImage(Game, whole); return; }
             if (m == null || m.IsEmpty) { Empty(dc, whole); return; }
             if (frame != null) dc.DrawRectangle(Ui.Brush(this, "Raised"), null, artRect);
-            dc.PushClip(new RectangleGeometry(artRect, slot.Round * k, slot.Round * k)); dc.PushTransform(new MatrixTransform(artRect.Width / slot.W, 0, 0, artRect.Height / slot.H, artRect.X, artRect.Y)); Painter.Draw(dc, m, slot.W, slot.H, 1600); dc.Pop(); dc.Pop();
+            dc.PushClip(new RectangleGeometry(artRect, slot.Round * k, slot.Round * k)); dc.PushTransform(new MatrixTransform(artRect.Width / slot.W, 0, 0, artRect.Height / slot.H, artRect.X, artRect.Y)); Painter.Draw(dc, m, slot.W, slot.H, 1600, slot.Clear); dc.Pop(); dc.Pop();
             if (frame != null) dc.DrawImage(frame, whole);
             var mag = new Pen(Ui.Brush(this, "Accent"), 1); if (guideX) dc.DrawLine(mag, new Point(artRect.X + artRect.Width / 2, artRect.Top - 8), new Point(artRect.X + artRect.Width / 2, artRect.Bottom + 8)); if (guideY) dc.DrawLine(mag, new Point(artRect.Left - 8, artRect.Y + artRect.Height / 2), new Point(artRect.Right + 8, artRect.Y + artRect.Height / 2));
-            var l = Current; if (l != null && l.Visible) Handles(dc, l);
+            var l = Current; if (l != null && l.Visible && Film.Live == null) Handles(dc, l);
             if (Dropping) dc.DrawRectangle(null, new Pen(Ui.Brush(this, "Accent"), 3), whole);
         }
         void Handles(DrawingContext dc, Layer l)
@@ -87,7 +93,7 @@ namespace RumbleStudio
         void Empty(DrawingContext dc, Rect r)
         {
             var old = Originals.Get(slot); dc.DrawRectangle(Ui.Brush(this, "Raised"), null, r); if (old != null) { dc.PushOpacity(0.3); dc.DrawImage(old, r); dc.Pop(); } else if (frame != null) dc.DrawImage(frame, r); var pen = new Pen(Ui.Brush(this, Dropping ? "Accent" : "DimInk"), Dropping ? 3 : 1) { DashStyle = new DashStyle(new double[] { 5, 4 }, 0) }; var a = artRect; a.Inflate(-10, -10); if (a.Width > 20 && a.Height > 20) dc.DrawRectangle(null, pen, a);
-            double y = artRect.Y + artRect.Height / 2; var h = Ui.Text(Dropping ? L.T("Loslassen") : L.T("Bild hierher ziehen"), Math.Min(22, artRect.Width / 11), Ui.Brush(this, "Ink"), true, true); dc.DrawText(h, new Point(artRect.X + (artRect.Width - h.Width) / 2, y - h.Height));
+            double y = artRect.Y + artRect.Height / 2; var h = Ui.Text(Dropping ? L.T("Loslassen") : slot.Id == "title" ? L.T("Bild oder Video hierher ziehen") : L.T("Bild hierher ziehen"), Math.Min(22, artRect.Width / 11), Ui.Brush(this, "Ink"), true, true); dc.DrawText(h, new Point(artRect.X + (artRect.Width - h.Width) / 2, y - h.Height));
             var t = Ui.Text(L.T("oder klicken und auswählen"), 13, Ui.Brush(this, "DimInk")); if (t.Width < artRect.Width) dc.DrawText(t, new Point(artRect.X + (artRect.Width - t.Width) / 2, y + 6));
         }
 
@@ -171,6 +177,7 @@ namespace RumbleStudio
         protected override void OnRender(DrawingContext dc)
         {
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize)); var r = new Rect(14, 14, w, h); Brush dim = Ui.Brush(this, "DimInk"), ink = Ui.Brush(this, "Ink"); bool hot = IsMouseOver || IsKeyboardFocused; double round = Slot.IsCard ? 0 : Slot.Round > 0 ? 4 : 8; var tone = Plates.Tone(Slot.Tone);
+            if (Slot.Clear) dc.DrawRoundedRectangle(Ui.Brush(this, hot ? "Lifted" : "Raised"), null, r, round, round);
             if (Thumb != null) { if (!Own) dc.PushOpacity(0.32); dc.PushClip(new RectangleGeometry(r, round, round)); dc.DrawImage(Thumb, r); dc.Pop(); if (!Own) dc.Pop(); if (hot && Own) dc.DrawRoundedRectangle(null, new Pen(ink, 1.5) , r, round, round); }
             else if (Originals.Get(Slot) != null)
             {

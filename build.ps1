@@ -8,8 +8,8 @@ $refs = 'System.dll','System.Core.dll','System.Xml.dll','System.Xml.Linq.dll','S
 $a = @('/nologo','/optimize+','/platform:x64','/codepage:65001','/utf8output','/warn:3','/nowarn:4014,1998') + ($refs | ForEach-Object { "/r:$fw\$_" })
 # Windows ML steckt in Windows und laesst den Bildfilter laufen
 $a += "/r:$fw\System.Runtime.dll","/r:$fw\System.Runtime.InteropServices.WindowsRuntime.dll"; foreach ($x in 'Foundation','AI','Storage') { $a += "/r:$env:WINDIR\System32\WinMetadata\Windows.$x.winmd" }
-$a += "/resource:$root\res\filter.onnx,filter","/resource:$root\res\anime.onnx,anime","/resource:$root\res\lizenzen.txt,lizenzen","/resource:$root\res\english.txt,english"
-foreach ($x in 'profiles','posters','trim','plates') { $a += "/resource:$root\res\$x.gz,$x" }
+$a += "/resource:$root\res\filter.onnx,filter","/resource:$root\res\anime.onnx,anime","/resource:$root\res\cutout.onnx,cutout","/resource:$root\res\lizenzen.txt,lizenzen","/resource:$root\res\english.txt,english"
+foreach ($x in 'profiles','posters','trim','plates','icons','film') { $a += "/resource:$root\res\$x.gz,$x" }
 if (Test-Path "$root\res\originals.bin") { $a += "/resource:$root\res\originals.bin,originals" }
 foreach ($x in 'Theme.xaml','Window.xaml') { $a += "/resource:$root\res\$x,$x" }
 if ($Test) {
