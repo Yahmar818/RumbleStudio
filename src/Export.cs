@@ -55,6 +55,7 @@ namespace RumbleStudio
                 Put(sheet, W, Pixels.Orient(Painter.Render(b, doc.Get(b.Id), rr.Width, rr.Height), rr.Width, rr.Height, 0, true), rr);
                 Pixels.Over(sheet, CardParts.SheetFrame); return sheet;
             }
+            if (t.Group == 4) { var s = Catalog.In(Category.Plate).First(x => x.Textures[0] == t); return Plates.Corners(Painter.Render(s, doc.Get(s.Id), W, H), W, H); }
             if (Catalog.Fixed.ContainsKey(t)) return null;
             return Poster(t, doc);
         }
@@ -130,7 +131,7 @@ namespace RumbleStudio
 
     static class Exporter
     {
-        public static readonly string[] Names = { L.T("Ladebilder"), L.T("Titelbild"), L.T("Karte"), L.T("Poster") };
+        public static readonly string[] Names = { L.T("Ladebilder"), L.T("Titelbild"), L.T("Karte"), L.T("Poster"), L.T("Namensschilder") };
 
         static void Fill(TextureTemplate t, byte[] px, byte[] exp, byte[] bulk)
         {
@@ -148,13 +149,21 @@ namespace RumbleStudio
         public static Dictionary<TextureTemplate, double> Build(Stream output, Category c, Document doc, Action<int, int, string> progress)
         {
             Filter.Demand(doc, Catalog.In(c)); var list = Composer.TexturesFor(c, doc); if (list.Count == 0) throw new InvalidDataException(L.T("In diesem Bereich liegt noch kein Bild.")); var quality = new Dictionary<TextureTemplate, double>(); var w = new PakWriter(output); int n = 0;
-            byte[] lastPx = null; Slot lastSlot = null;
+            byte[] lastPx = null; Slot lastSlot = null; var same = new Dictionary<string, Tuple<byte[], double>>(); var plates = c == Category.Plate ? Catalog.In(c).ToDictionary(s => s.Textures[0]) : null;
             foreach (var t in list.OrderBy(x => c == Category.Loading ? System.Text.RegularExpressions.Regex.Match(x.Name, @"\d+").Value : ""))
             {
                 if (progress != null) progress(n++, list.Count, t.ShortName); byte[] exp, bulk, px;
                 if (Catalog.Fixed.ContainsKey(t)) { exp = Catalog.Fixed[t][0]; bulk = Catalog.Fixed[t][1]; }
                 else if (t.ShortName == "T_Su011_Item_ColorMask") { exp = CardParts.MaskExp; bulk = CardParts.MaskBulk; }
                 else if (t.ShortName == "T_ef_Rainbow_Supply") { exp = CardParts.GlowExp; bulk = CardParts.GlowBulk; }
+                else if (plates != null)
+                {
+                    // Viele Schilder tragen oft dasselbe Motiv. Das wird nur einmal berechnet.
+                    exp = t.Skeleton(); bulk = new byte[0]; var m = t.Mips[0]; string look = doc.Get(plates[t].Id).Look; Tuple<byte[], double> done;
+                    if (same.TryGetValue(look, out done)) Buffer.BlockCopy(done.Item1, 0, exp, m.Offset, m.Length);
+                    else { px = Composer.Compose(t, doc); Fill(t, px, exp, bulk); done = Tuple.Create(new byte[m.Length], Pixels.Psnr(px, Top(t, exp, bulk))); Buffer.BlockCopy(exp, m.Offset, done.Item1, 0, m.Length); same[look] = done; }
+                    quality[t] = done.Item2;
+                }
                 else
                 {
                     exp = t.Skeleton(); bulk = new byte[t.BulkLength];
@@ -183,7 +192,7 @@ namespace RumbleStudio
                     if (exp != null && exp.Length == t.ExpLength && bulk.Length == t.BulkLength && thumb > 0)
                     {
                         if (t.ShortName == "T_ui_S1S2_Title_BG") { var v = Composer.TitleArea; int tw = Math.Min(thumb, 1920); r.Thumb = Pixels.ToBitmap(Pixels.Resize(Pixels.Crop(Top(t, exp, bulk), t.Width, v), v.Width, v.Height, tw, tw * 9 / 16), tw, tw * 9 / 16); continue; }
-                        double s = Math.Min(1, (double)thumb / Math.Max(t.Width, t.Height)); int w = Math.Max(1, (int)(t.Width * s)), h = Math.Max(1, (int)(t.Height * s)); r.Thumb = Pixels.ToBitmap(Pixels.Resize(Top(t, exp, bulk), t.Width, t.Height, w, h), w, h);
+                        var px = Top(t, exp, bulk); if (px == null) continue; double s = Math.Min(1, (double)thumb / Math.Max(t.Width, t.Height)); int w = Math.Max(1, (int)(t.Width * s)), h = Math.Max(1, (int)(t.Height * s)); r.Thumb = Pixels.ToBitmap(Pixels.Resize(px, t.Width, t.Height, w, h), w, h);
                     }
                 }
                 foreach (var e in pak.Entries.Where(x => !seen.Contains(x))) { pak.Read(e); res.Unknown.Add(e.Name); }
@@ -199,7 +208,7 @@ namespace RumbleStudio
                 {
                     var t = slot.Surface != null ? slot.Surface.Main : slot.Textures[0]; if (slot.IsCard) continue; var e = pak.Find(t.FullPath + ".uexp"); var b = pak.Find(t.FullPath + ".ubulk"); if (e == null) continue;
                     var exp = pak.Read(e); var bulk = b == null ? new byte[0] : pak.Read(b); if (exp.Length != t.ExpLength || bulk.Length != t.BulkLength) continue;
-                    var px = Top(t, exp, bulk); for (int i = 3; i < px.Length; i += 4) px[i] = 255; bool title = slot.Category == Category.Title; var vis = Composer.TitleArea; int full = title ? (int)Math.Round(1080.0 / vis.Height * vis.Width / 1920 * t.Height * 1920 / t.Width) : 0; var img = title ? Pixels.ToBitmap(Pixels.Resize(px, t.Width, t.Height, 1920, full), 1920, full) : Composer.View(slot, px, t); var ms = new MemoryStream(); var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(img)); enc.Save(ms);
+                    var px = Top(t, exp, bulk); if (px == null) continue; for (int i = 3; i < px.Length; i += 4) px[i] = 255; bool title = slot.Category == Category.Title; var vis = Composer.TitleArea; int full = title ? (int)Math.Round(1080.0 / vis.Height * vis.Width / 1920 * t.Height * 1920 / t.Width) : 0; var img = title ? Pixels.ToBitmap(Pixels.Resize(px, t.Width, t.Height, 1920, full), 1920, full) : Composer.View(slot, px, t); var ms = new MemoryStream(); var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(img)); enc.Save(ms);
                     var m = new Motif(); m.Layers.Add(new Layer { Kind = LayerKind.Image, Name = slot.Title + ".png", Image = ImageAsset.FromBytes(slot.Title + ".png", ms.ToArray()), Fit = title ? Fit.Fill : Fit.Stretch, Scale = title ? 1920.0 / vis.Width : 1 }); doc.Put(slot.Id, m);
                 }
             return doc;

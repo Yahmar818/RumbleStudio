@@ -38,7 +38,7 @@ namespace RumbleStudio
     /// <summary>Die Arbeitsfläche im Editor: zeichnet das Motiv und bearbeitet Ebenen direkt.</summary>
     sealed class Stage : FrameworkElement
     {
-        public Document Doc; public int Selected; public BitmapSource Game; public bool ShowGame, Dropping;
+        public Document Doc; public int Selected; public BitmapSource Game; public bool ShowGame, ShowOriginal, Dropping;
         public event Action SelectionChanged; public event Action<Layer> Edit; public event Action AskImage;
         Slot slot; enum Drag { None, Move, Scale, Turn } Drag drag; Point down; double x0, y0, s0, a0, dist0, ang0; bool moved, guideX, guideY;
 
@@ -67,11 +67,12 @@ namespace RumbleStudio
         protected override void OnRender(DrawingContext dc)
         {
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize)); if (slot == null || ActualWidth < 40) return; Fit(); var m = Motif; var whole = new Rect(origin.X, origin.Y, view.Width * k, view.Height * k);
-            if (frame == null) { var edge = whole; edge.Inflate(0.5, 0.5); dc.DrawRectangle(null, new Pen(Ui.Brush(this, "Line"), 1), edge); }
+            if (ShowOriginal && Originals.Get(slot) != null) { dc.PushClip(new RectangleGeometry(whole, slot.Round * k, slot.Round * k)); dc.DrawImage(Originals.Get(slot), whole); dc.Pop(); return; }
+            if (frame == null && slot.Round == 0) { var edge = whole; edge.Inflate(0.5, 0.5); dc.DrawRectangle(null, new Pen(Ui.Brush(this, "Line"), 1), edge); }
             if (ShowGame && Game != null) { dc.DrawImage(Game, whole); return; }
             if (m == null || m.IsEmpty) { Empty(dc, whole); return; }
             if (frame != null) dc.DrawRectangle(Ui.Brush(this, "Raised"), null, artRect);
-            dc.PushClip(new RectangleGeometry(artRect)); dc.PushTransform(new MatrixTransform(artRect.Width / slot.W, 0, 0, artRect.Height / slot.H, artRect.X, artRect.Y)); Painter.Draw(dc, m, slot.W, slot.H, 1600); dc.Pop(); dc.Pop();
+            dc.PushClip(new RectangleGeometry(artRect, slot.Round * k, slot.Round * k)); dc.PushTransform(new MatrixTransform(artRect.Width / slot.W, 0, 0, artRect.Height / slot.H, artRect.X, artRect.Y)); Painter.Draw(dc, m, slot.W, slot.H, 1600); dc.Pop(); dc.Pop();
             if (frame != null) dc.DrawImage(frame, whole);
             var mag = new Pen(Ui.Brush(this, "Accent"), 1); if (guideX) dc.DrawLine(mag, new Point(artRect.X + artRect.Width / 2, artRect.Top - 8), new Point(artRect.X + artRect.Width / 2, artRect.Bottom + 8)); if (guideY) dc.DrawLine(mag, new Point(artRect.Left - 8, artRect.Y + artRect.Height / 2), new Point(artRect.Right + 8, artRect.Y + artRect.Height / 2));
             var l = Current; if (l != null && l.Visible) Handles(dc, l);
@@ -85,7 +86,7 @@ namespace RumbleStudio
         }
         void Empty(DrawingContext dc, Rect r)
         {
-            dc.DrawRectangle(Ui.Brush(this, "Raised"), null, r); if (frame != null) dc.DrawImage(frame, r); var pen = new Pen(Ui.Brush(this, Dropping ? "Accent" : "DimInk"), Dropping ? 3 : 1) { DashStyle = new DashStyle(new double[] { 5, 4 }, 0) }; var a = artRect; a.Inflate(-10, -10); if (a.Width > 20 && a.Height > 20) dc.DrawRectangle(null, pen, a);
+            var old = Originals.Get(slot); dc.DrawRectangle(Ui.Brush(this, "Raised"), null, r); if (old != null) { dc.PushOpacity(0.3); dc.DrawImage(old, r); dc.Pop(); } else if (frame != null) dc.DrawImage(frame, r); var pen = new Pen(Ui.Brush(this, Dropping ? "Accent" : "DimInk"), Dropping ? 3 : 1) { DashStyle = new DashStyle(new double[] { 5, 4 }, 0) }; var a = artRect; a.Inflate(-10, -10); if (a.Width > 20 && a.Height > 20) dc.DrawRectangle(null, pen, a);
             double y = artRect.Y + artRect.Height / 2; var h = Ui.Text(Dropping ? L.T("Loslassen") : L.T("Bild hierher ziehen"), Math.Min(22, artRect.Width / 11), Ui.Brush(this, "Ink"), true, true); dc.DrawText(h, new Point(artRect.X + (artRect.Width - h.Width) / 2, y - h.Height));
             var t = Ui.Text(L.T("oder klicken und auswählen"), 13, Ui.Brush(this, "DimInk")); if (t.Width < artRect.Width) dc.DrawText(t, new Point(artRect.X + (artRect.Width - t.Width) / 2, y + 6));
         }
@@ -103,7 +104,7 @@ namespace RumbleStudio
         /// <summary>Beginnt eine Geste. Liefert true, wenn danach Mausbewegungen zählen.</summary>
         public bool Press(Point p, int clicks)
         {
-            if (slot == null || ShowGame) return false; var m = Motif; if (m == null || m.IsEmpty) { if (artRect.Contains(p) && AskImage != null) AskImage(); return false; }
+            if (slot == null || ShowGame || ShowOriginal) return false; var m = Motif; if (m == null || m.IsEmpty) { if (artRect.Contains(p) && AskImage != null) AskImage(); return false; }
             Fit(); drag = HandleAt(p);
             if (drag == Drag.None)
             {
@@ -116,7 +117,7 @@ namespace RumbleStudio
         protected override void OnMouseMove(MouseEventArgs e)
         {
             var p = e.GetPosition(this);
-            if (drag == Drag.None) { if (slot != null && !ShowGame && ActualWidth > 40) { var h = HandleAt(p); var m = Motif; Cursor = h == Drag.Scale ? Cursors.SizeNWSE : h == Drag.Turn ? Cursors.Hand : m == null || m.IsEmpty ? Cursors.Hand : m.Layers.Any(l => l.Visible && Hit(l, p)) && artRect.Contains(p) ? Cursors.SizeAll : Cursors.Arrow; } return; }
+            if (drag == Drag.None) { if (slot != null && !ShowGame && !ShowOriginal && ActualWidth > 40) { var h = HandleAt(p); var m = Motif; Cursor = h == Drag.Scale ? Cursors.SizeNWSE : h == Drag.Turn ? Cursors.Hand : m == null || m.IsEmpty ? Cursors.Hand : m.Layers.Any(l => l.Visible && Hit(l, p)) && artRect.Contains(p) ? Cursors.SizeAll : Cursors.Arrow; } return; }
             MoveTo(p, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift), Keyboard.Modifiers.HasFlag(ModifierKeys.Alt));
         }
         public void MoveTo(Point p, bool shift, bool free)
@@ -169,11 +170,17 @@ namespace RumbleStudio
         protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) { InvalidateVisual(); }
         protected override void OnRender(DrawingContext dc)
         {
-            dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize)); var r = new Rect(14, 14, w, h); Brush dim = Ui.Brush(this, "DimInk"), ink = Ui.Brush(this, "Ink"); bool hot = IsMouseOver || IsKeyboardFocused; double round = Slot.IsCard ? 0 : 8;
-            if (Thumb != null) { if (!Own) dc.PushOpacity(0.32); dc.PushClip(new RectangleGeometry(r, round, round)); dc.DrawImage(Thumb, r); dc.Pop(); if (!Own) dc.Pop(); }
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize)); var r = new Rect(14, 14, w, h); Brush dim = Ui.Brush(this, "DimInk"), ink = Ui.Brush(this, "Ink"); bool hot = IsMouseOver || IsKeyboardFocused; double round = Slot.IsCard ? 0 : Slot.Round > 0 ? 4 : 8; var tone = Plates.Tone(Slot.Tone);
+            if (Thumb != null) { if (!Own) dc.PushOpacity(0.32); dc.PushClip(new RectangleGeometry(r, round, round)); dc.DrawImage(Thumb, r); dc.Pop(); if (!Own) dc.Pop(); if (hot && Own) dc.DrawRoundedRectangle(null, new Pen(ink, 1.5) , r, round, round); }
+            else if (Originals.Get(Slot) != null)
+            {
+                dc.PushOpacity(hot ? 0.85 : 0.5); dc.PushClip(new RectangleGeometry(r, round, round)); dc.DrawImage(Originals.Get(Slot), r); dc.Pop(); dc.Pop();
+                if (hot) { var c = new Point(Math.Round(r.X + w / 2), Math.Round(r.Y + h / 2)); dc.DrawEllipse(Ui.Brush(this, "Canvas"), null, c, 14, 14); var plus = new Pen(ink, 2); dc.DrawLine(plus, new Point(c.X - 6, c.Y), new Point(c.X + 6, c.Y)); dc.DrawLine(plus, new Point(c.X, c.Y - 6), new Point(c.X, c.Y + 6)); }
+            }
             else
             {
-                dc.DrawRoundedRectangle(Ui.Brush(this, hot ? "Lifted" : "Raised"), null, r, 8, 8); if (hot) { var c = new Point(Math.Round(r.X + w / 2), Math.Round(r.Y + h / 2)); var plus = new Pen(ink, 2); dc.DrawLine(plus, new Point(c.X - 8, c.Y), new Point(c.X + 8, c.Y)); dc.DrawLine(plus, new Point(c.X, c.Y - 8), new Point(c.X, c.Y + 8)); }
+                dc.DrawRoundedRectangle(Ui.Brush(this, hot ? "Lifted" : "Raised"), null, r, round > 0 ? round : 8, round > 0 ? round : 8); if (tone != null) { dc.PushOpacity(hot ? 0.75 : 0.45); dc.DrawRoundedRectangle(tone, null, r, round, round); dc.Pop(); }
+                if (hot || tone == null) { var c = new Point(Math.Round(r.X + w / 2), Math.Round(r.Y + h / 2)); var plus = new Pen(hot ? ink : Ui.Brush(this, "Lifted"), 2); dc.DrawLine(plus, new Point(c.X - 8, c.Y), new Point(c.X + 8, c.Y)); dc.DrawLine(plus, new Point(c.X, c.Y - 8), new Point(c.X, c.Y + 8)); }
             }
             if (Selected || Target || IsKeyboardFocused) { var o = r; o.Inflate(3, 3); dc.DrawRoundedRectangle(null, new Pen(Selected || Target ? Ui.Brush(this, "Accent") : ink, 2), o, round + 3, round + 3); }
             var t = Ui.Text(Slot.Short, 12.5, Own ? ink : dim, false, Own); dc.DrawText(t, new Point(r.X, r.Bottom + 9)); if (!Own && Thumb != null) { var q = Ui.Text(InheritNote, 12, dim); if (t.Width + q.Width + 8 < w) dc.DrawText(q, new Point(r.Right - q.Width, r.Bottom + 9)); }

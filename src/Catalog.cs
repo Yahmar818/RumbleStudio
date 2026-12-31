@@ -25,7 +25,7 @@ namespace RumbleStudio
 
         public string ShortName { get { return Path.GetFileName(Name); } }
         /// <summary>Trägt ein Motiv. Alles andere sind Masken, Effekte und die zweite Größe der Ladebilder.</summary>
-        public bool IsArt { get { return Group == 0 ? Name.StartsWith("L/") : Group == 1 ? ShortName.EndsWith("BG") : Group == 2 ? ShortName == "T_Su011_Item_D" || ShortName == "T_ui_HUD_Su011" : Catalog.Surfaces.Any(s => s.Main == this); } }
+        public bool IsArt { get { return Group == 0 ? Name.StartsWith("L/") : Group == 1 ? ShortName.EndsWith("BG") : Group == 2 ? ShortName == "T_Su011_Item_D" || ShortName == "T_ui_HUD_Su011" : Group == 4 || Catalog.Surfaces.Any(s => s.Main == this); } }
         public string FullPath { get { return Mount + Name; } }
 
         /// <summary>Leere .uexp mit allen Zwischenköpfen, in die nur noch Pixel eingesetzt werden.</summary>
@@ -46,7 +46,7 @@ namespace RumbleStudio
         }
     }
 
-    enum Category { Loading = 0, Title = 1, Card = 2, Poster = 3 }
+    enum Category { Loading = 0, Title = 1, Card = 2, Poster = 3, Plate = 4 }
 
     /// <summary>Lage eines Posters in seiner Textur. Bounds ist die ganze Zelle, Art der sichtbare Teil.</summary>
     class Cell
@@ -73,6 +73,10 @@ namespace RumbleStudio
     class Slot
     {
         public string Id, Title, Short, Note;
+        /// <summary>Nur bei Namensschildern: Überschrift, Farbe des Originals und Suchwörter.</summary>
+        public string Group, Tone, Words;
+        /// <summary>Radius der durchsichtigen Ecken in Pixeln.</summary>
+        public int Round;
         public Category Category;
         public int W, H, Position;
         public TextureTemplate[] Textures;
@@ -161,6 +165,7 @@ namespace RumbleStudio
                 }
             }
             Posters();
+            using (var r = OpenResource("plates")) foreach (var s in Plates.Make(ReadGroup(r, 4))) { Slots.Add(s); byId.Add(s.Id, s); }
         }
 
         static Cell C(int x, int y, int w, int h, int lw, int lh, bool turn = false) { return new Cell(x, y, w, h, lw, lh, turn); }

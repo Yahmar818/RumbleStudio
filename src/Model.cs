@@ -87,6 +87,8 @@ namespace RumbleStudio
         public bool IsEmpty { get { return Layers.Count == 0; } }
         /// <summary>Alle Werte als Text, um echte Änderungen von leeren Schritten zu unterscheiden.</summary>
         public string State { get { return Backdrop + Color + string.Concat(Layers.Select(l => string.Join("|", "\n" + l.Id, l.Name, l.Visible, l.X.ToString("R"), l.Y.ToString("R"), l.Scale.ToString("R"), l.Angle.ToString("R"), l.Opacity.ToString("R"), l.Flip, l.Image == null ? "" : l.Image.Id, l.Fit, l.Adjust.Key, l.Text, l.Font, l.Bold, l.Italic, l.Color, l.Outline, l.OutlineWidth.ToString("R"), l.Shadow.ToString("R")))); } }
+        /// <summary>Wie State, aber ohne die Nummern der Ebenen: Kopien desselben Motivs sehen gleich aus und haben denselben Look.</summary>
+        public string Look { get { var m = Clone(); foreach (var l in m.Layers) l.Id = 0; return m.State; } }
         public Layer Base { get { return Layers.FirstOrDefault(l => l.Kind == LayerKind.Image && l.Visible); } }
         public Layer Find(int id) { return Layers.FirstOrDefault(l => l.Id == id); }
     }

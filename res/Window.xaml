@@ -13,7 +13,7 @@
      <Button x:Name="Open" Style="{DynamicResource Quiet}" Content="Öffnen" ToolTip="Strg+O, auch .rumble"/>
      <Button x:Name="Save" Style="{DynamicResource Quiet}" Content="Speichern" ToolTip="Strg+S"/>
      <Button x:Name="More" Style="{DynamicResource Glyph}" Content="&#xE712;" ToolTip="Mehr"/>
-     <Button x:Name="Export" Style="{DynamicResource Primary}" Content="Exportieren" Margin="10,0,0,0" ToolTip="Strg+E"/>
+     <Button x:Name="Export" Style="{DynamicResource Go}" Content="Exportieren" Margin="10,0,0,0" ToolTipService.ShowOnDisabled="True"/>
     </StackPanel>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
      <Button x:Name="Undo" Style="{DynamicResource Glyph}" Content="&#xE7A7;"/><Button x:Name="Redo" Style="{DynamicResource Glyph}" Content="&#xE7A6;"/>
@@ -36,7 +36,7 @@
    </Grid>
    <Border Grid.Column="2" Background="{DynamicResource Panel}" CornerRadius="12" Margin="0,4,12,12"><ScrollViewer x:Name="SideScroll" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="Side" Margin="18,18,14,22"/></ScrollViewer></Border>
   </Grid>
-  <Border x:Name="Toast" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,44" Background="{DynamicResource Ink}" CornerRadius="8" Padding="16,9" Visibility="Collapsed" MaxWidth="620"><TextBlock x:Name="ToastText" Foreground="{DynamicResource Panel}" TextWrapping="Wrap"/></Border>
+  <Border x:Name="Toast" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,44" Background="{DynamicResource Ink}" CornerRadius="8" Padding="16,5,8,5" Visibility="Collapsed" MaxWidth="620"><DockPanel><Button x:Name="ToastUndo" DockPanel.Dock="Right" Style="{DynamicResource ToastButton}" Content="Rückgängig" Margin="10,0,0,0"/><TextBlock x:Name="ToastText" Foreground="{DynamicResource Panel}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,5,8,5"/></DockPanel></Border>
   <Grid x:Name="SheetHost" Grid.RowSpan="2" Visibility="Collapsed"><Rectangle Fill="#A0000000"/><Border x:Name="Sheet" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="14" Margin="30" Padding="28,24"/></Grid>
  </Grid>
 </Window>

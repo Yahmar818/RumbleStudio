@@ -53,16 +53,25 @@ namespace RumbleStudio
         }
         void WallSide(Panel p)
         {
+            if (OnPlates) { PlateSide(p); FillSide(p); SelectionSide(p); return; }
             p.Children.Add(Label(Page.Info, "Dim", new Thickness(0, 0, 0, 14))); var add = Btn(L.T("Bilder hinzufügen"), () => PickImages(null), "Primary", L.T("Strg+I")); add.MinHeight = 36; add.Margin = new Thickness(0, 0, 4, 0); p.Children.Add(add);
             p.Children.Add(Label(L.T("Du kannst auch mehrere Dateien oder einen ganzen Ordner auf die Wand ziehen. Kacheln lassen sich untereinander tauschen."), "Dim", new Thickness(0, 10, 0, 0)));
-            int have = Doc.Count(Page.Slots), free = Page.Slots.Length - have;
-            if (Page.Category == Category.Loading && have > 0 && free > 0) { Rule(p); p.Children.Add(Label(L.T("Freie Plätze"), "Head", new Thickness(0, 0, 0, 6))); p.Children.Add(Label(L.T("Noch ") + free + (free == 1 ? L.T(" Platz zeigt") : L.T(" Plätze zeigen")) + L.T(" das Original. ") + (have == 1 ? L.T("Du kannst sie alle mit deinem Motiv füllen.") : L.T("Du kannst sie mit deinen ") + have + L.T(" Motiven gemischt auffüllen.")), "Dim", new Thickness(0, 0, 0, 10))); var fill = Btn(L.T("Rest auffüllen"), FillRest); fill.Margin = new Thickness(0, 0, 4, 0); p.Children.Add(fill); }
+            int have = Doc.Count(Page.Slots); if (Page.Category == Category.Loading) FillSide(p);
             if (Page.Surface != null && have > 0)
             {
                 Rule(p); p.Children.Add(Label(L.T("Fertige Textur"), "Head", new Thickness(0, 0, 0, 6))); p.Children.Add(Label(L.T("So liegen die Poster in der Spieldatei. Gedrehte Plätze stimmen im Spiel wieder."), "Dim", new Thickness(0, 0, 0, 10))); var img = new Image { MaxHeight = 262, Margin = new Thickness(0, 0, 4, 0), HorizontalAlignment = HorizontalAlignment.Left }; p.Children.Add(img); var snap = Doc.Snapshot(); var tex = Page.Surface.Main; string key = sideKey;
                 RenderThread.Heavy(() => { var px = Pixels.Resize(Composer.Compose(tex, snap), tex.Width, tex.Height, 400, 400); return Pixels.ToBitmap(px, 400, 400); }).ContinueWith(t => Window.Dispatcher.BeginInvoke(new Action(() => { if (!t.IsFaulted && key == sideKey) img.Source = t.Result; })));
             }
             var bare = EmptySurfaces(Doc); if (Page.Surface != null && bare.Length > 0 && bare.Length < Catalog.Surfaces.Count) { Rule(p); p.Children.Add(Label(L.T("Leere Flächen"), "Head", new Thickness(0, 0, 0, 6))); p.Children.Add(Label(L.T("Im Spiel bleibt das Original: ") + string.Join(", ", bare.Select(s => s.Name)) + ".", "Dim", new Thickness(0, 0, 0, 10))); var all = Btn(L.T("Mit meinen Postern füllen"), FillSurfaces); all.Margin = new Thickness(0, 0, 4, 0); p.Children.Add(all); }
+            SelectionSide(p);
+        }
+        void FillSide(Panel p)
+        {
+            int have = Doc.Count(Page.Slots), free = Page.Slots.Length - have; if (have == 0 || free == 0) return; Rule(p);
+            p.Children.Add(Label(L.T("Freie Plätze"), "Head", new Thickness(0, 0, 0, 6))); p.Children.Add(Label(L.T("Noch ") + free + (free == 1 ? L.T(" Platz zeigt") : L.T(" Plätze zeigen")) + L.T(" das Original. ") + (have == 1 ? L.T("Du kannst sie alle mit deinem Motiv füllen.") : L.T("Du kannst sie mit deinen ") + have + L.T(" Motiven gemischt auffüllen.")), "Dim", new Thickness(0, 0, 0, 10))); var fill = Btn(L.T("Rest auffüllen"), FillRest); fill.Margin = new Thickness(0, 0, 4, 0); p.Children.Add(fill);
+        }
+        void SelectionSide(Panel p)
+        {
             if (Selection.Count > 0) { Rule(p); int own = Selection.Count(Doc.Has); p.Children.Add(Label(Selection.Count == 1 ? L.T("1 Platz ausgewählt") : Selection.Count + L.T(" Plätze ausgewählt"), "Head", new Thickness(0, 0, 0, 10))); var copy = Btn(L.T("Kopieren"), CopyMotif); copy.IsEnabled = own > 0; var clear = Btn(L.T("Leeren"), ClearSelection, null, L.T("Entf")); clear.IsEnabled = own > 0; var acts = Row(copy, Btn(L.T("Einfügen"), Paste), clear); ((FrameworkElement)acts).Margin = new Thickness(0, 0, 4, 0); p.Children.Add(acts); }
         }
         void EmptySide(Panel p)
@@ -79,6 +88,7 @@ namespace RumbleStudio
             if (cur != null) { Rule(p); if (cur.Kind == LayerKind.Image) ImageSide(p, cur); else TextSide(p, cur); }
             Rule(p); p.Children.Add(Label(L.T("Hintergrund"), "Head", new Thickness(0, 0, 0, 8))); var seg = Segments("grund", new[] { L.T("Weichgezeichnet"), L.T("Farbe") }, () => { var q = Doc.Get(Slot.Id); return q != null && q.Backdrop == Backdrop.Color ? 1 : 0; }, i => Doc.Change(L.T("Hintergrund"), new[] { Slot.Id }, () => Doc.Get(Slot.Id).Backdrop = i == 1 ? Backdrop.Color : Backdrop.Blur)); p.Children.Add(seg);
             if (m.Backdrop == Backdrop.Color) p.Children.Add(Colors(() => Doc.Get(Slot.Id).Color, c => Doc.Change(L.T("Hintergrund"), new[] { Slot.Id }, () => Doc.Get(Slot.Id).Color = c))); else p.Children.Add(Label(L.T("Sichtbar, wo das Bild die Fläche nicht füllt."), "Dim", new Thickness(0, 8, 0, 0)));
+            if (OnPlates) PlateCopy(p);
         }
         UIElement LayerRow(Layer l)
         {
@@ -104,7 +114,7 @@ namespace RumbleStudio
         }
         void ReplaceImage()
         {
-            var d = new Microsoft.Win32.OpenFileDialog { Title = L.T("Bild ersetzen"), Filter = L.T("Bilder|") + string.Join(";", kinds.Select(k => "*" + k)) }; if (d.ShowDialog(Window) != true) return; var a = ImageAsset.FromFile(d.FileName); LayerChange(L.T("Bild ersetzen"), l => { l.Image = a; l.Name = a.Name; if (l.Fit == Fit.Fill) AutoCrop.Place(l, Slot.W, Slot.H); });
+            var d = new Microsoft.Win32.OpenFileDialog { Title = L.T("Bild ersetzen"), Filter = L.T("Bilder|") + string.Join(";", kinds.Select(k => "*" + k)) }; if (d.ShowDialog(Window) != true) return; var a = ImageAsset.FromFile(d.FileName); if (Filter.Blocks(a)) { BlockedSheet(Filter.Message); return; } LayerChange(L.T("Bild ersetzen"), l => { l.Image = a; l.Name = a.Name; if (l.Fit == Fit.Fill) AutoCrop.Place(l, Slot.W, Slot.H); });
         }
         void TextSide(Panel p, Layer l)
         {

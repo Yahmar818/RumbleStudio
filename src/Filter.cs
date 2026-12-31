@@ -70,8 +70,13 @@ namespace RumbleStudio
         {
             var pics = m.Layers.Where(l => l.Visible && l.Opacity > 0 && l.Image != null).ToArray(); if (pics.Any(l => Blocks(l.Image))) return true;
             if (pics.Length == 1 && Upright(pics[0]) && Share(pics[0], slot.W, slot.H) >= 0.2) return false; // das ganze Bild ist schon geprüft, schmale Ausschnitte daraus führen nur zu Fehlalarmen
-            string key = slot.Id + "\n" + m.State; bool bad; if (known.TryGetValue(key, out bad)) return bad;
-            var img = Painter.Thumb(slot, m, 480, 480); return known[key] = Bad(Pixels.FromBitmap(img), img.PixelWidth, img.PixelHeight);
+            string key = slot.W + "x" + slot.H + "\n" + m.Look; bool bad; if (known.TryGetValue(key, out bad)) return bad; bool wide = slot.W > slot.H * 3;
+            var img = Painter.Thumb(slot, m, wide ? 960 : 480, 480); int w = img.PixelWidth, h = img.PixelHeight; var px = Pixels.FromBitmap(img); return known[key] = Bad(px, w, h) || wide && Pieces(px, w, h);
+        }
+        /// <summary>Sehr breite Streifen würden für die Erkenner stark gestaucht. Deshalb zählt zusätzlich jedes Stück für sich, mit Überlappung.</summary>
+        static bool Pieces(byte[] px, int w, int h)
+        {
+            int side = Math.Min(w, h * 2), n = (int)Math.Ceiling((w - side) / (side * 0.7)) + 1; for (int i = 0; i < n; i++) if (Bad(Pixels.Crop(px, w, new System.Windows.Int32Rect(n == 1 ? 0 : (w - side) * i / (n - 1), 0, side, h)), side, h)) return true; return false;
         }
         /// <summary>Gedrehte Bilder erkennt der Filter schlechter. Wer eines in der App geradedreht, bekommt deshalb das fertige Motiv geprüft.</summary>
         static bool Upright(Layer l) { return l.Quarter % 4 == 0 && Math.Abs(l.Angle) < 1; }

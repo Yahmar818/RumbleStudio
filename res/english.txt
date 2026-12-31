@@ -178,9 +178,9 @@ Text hinzufügen	Add text
 Bild als Ebene	Image as layer
 Dein Text	Your text
 Rest auffüllen	Fill the rest
- Plätze aufgefüllt. Strg+Z macht das rückgängig.	 slots filled. Ctrl+Z undoes this.
+ Plätze aufgefüllt.	 slots filled.
 Posterflächen füllen	Fill poster surfaces
- leere Flächen gefüllt. Strg+Z macht das rückgängig.	 empty surfaces filled. Ctrl+Z undoes this.
+ leere Flächen gefüllt.	 empty surfaces filled.
 Ebene kopiert	Layer copied
 Motiv kopiert	Design copied
 Ebene einfügen	Paste layer
@@ -307,7 +307,6 @@ Aus PAK übernehmen	Import from PAK
  Bilder übernommen	 images imported
  davon ersetzt	 of them replaced
  gesperrt	 blocked
-. Strg+Z macht das rückgängig.	. Ctrl+Z undoes this.
 Übernehmen nicht möglich: 	Import not possible: 
 So funktioniert RumbleStudio	How RumbleStudio works
 Bilder verteilen	Placing images
@@ -319,7 +318,7 @@ Exportieren	Export
 Pro Bereich entsteht eine PAK-Datei. RumbleStudio legt nichts im Spielordner ab. Mods sind laut Spielbedingungen untersagt, die Nutzung ist dein Risiko.	Each section becomes one PAK file. RumbleStudio puts nothing into the game folder. The game's terms forbid mods, so you use them at your own risk.
 Freizügige und pornografische Bilder werden beim Einfügen und beim Export gesperrt. Die Prüfung läuft nur auf deinem PC, es wird nichts hochgeladen. Der Filter kann sich irren.	Revealing and pornographic images are blocked when you add them and when you export. The check runs only on your PC, nothing is uploaded. The filter can be wrong.
 Tasten	Keys
-Strg+Z und Strg+Y: rückgängig, wiederholen.  Strg+I: Bild.  T: Text.  G: Spielansicht.  Strg+D: Ebene verdoppeln.  Entf: entfernen.  Bild auf und ab: Platz wechseln.  Esc: zurück.	Ctrl+Z and Ctrl+Y: undo, redo.  Ctrl+I: image.  T: text.  G: game view.  Ctrl+D: duplicate layer.  Del: remove.  Page Up and Page Down: change slot.  Esc: back.
+Strg+Z und Strg+Y: rückgängig, wiederholen.  Strg+I: Bild.  T: Text.  G: Spielansicht.  O: Original.  Strg+D: Ebene verdoppeln.  Entf: entfernen.  Bild auf und ab: Platz wechseln.  Esc: zurück.	Ctrl+Z and Ctrl+Y: undo, redo.  Ctrl+I: image.  T: text.  G: game view.  O: original.  Ctrl+D: duplicate layer.  Del: remove.  Page Up and Page Down: change slot.  Esc: back.
 Lizenzen	Licenses
 Loslassen	Drop it
 Bild hierher ziehen	Drag an image here
@@ -353,3 +352,47 @@ RumbleStudio liegt jetzt auf dem Desktop.	RumbleStudio is on your desktop now.
 App-Icon ändern …	Change app icon …
 Normales Icon zurückholen	Restore default icon
 Auf den Desktop legen	Add to desktop
+Namensschilder	Nameplates
+Profil	Profile
+Figur 	Character 
+Weiß	White
+Gold	Gold
+Lila	Purple
+Rot	Red
+Grau	Gray
+Mint	Mint
+Blau	Blue
+Türkis	Teal
+Grün	Green
+Orange	Orange
+Sterne	Stars
+Standard und Rang	Default and rank
+ Abzeichen	 badges
+Der Balken hinter deinem Namen. Das Spiel schreibt deinen Namen darüber.	The bar behind your name. The game writes your name on top of it.
+Figur suchen	Find a character
+Strg+F	Ctrl+F
+Ein Bild für alle 	One image for all 
+Legt dasselbe Bild auf jedes Schild in dieser Gruppe	Puts the same image on every nameplate in this group
+Ein Bild für diese {0}	One image for these {0}
+Ein Bild für alle Schilder	One image for all nameplates
+Du weißt nicht, welches Schild du ausgerüstet hast? Dann nimm einfach alle, dann ist deins sicher dabei. Bei mehreren Bildern werden sie der Reihe nach verteilt.	Not sure which nameplate you have equipped? Just use all of them, then yours is covered. Several images are spread across them in order.
+Nur ein Schild	Just one nameplate
+Such oben deine Figur und klick auf das Schild mit der passenden Farbe. Leere Schilder bleiben im Spiel original.	Find your character at the top and click the nameplate with the matching color. Empty ones stay original in the game.
+Auch für andere Schilder	Use on other nameplates
+Alle von 	All of 
+Alle {0} Schilder	All {0} nameplates
+Kopiert dieses Motiv mit Ausschnitt und Texten. Vorhandene Bilder dort werden ersetzt.	Copies this design with its crop and texts. Existing images there are replaced.
+Auf Schilder kopieren	Copy to nameplates
+Auf {0} Schilder kopiert.	Copied to {0} nameplates.
+{0} Schilder belegen	Fill {0} nameplates
+{0} Schilder belegt.	{0} nameplates filled.
+Erst ein Bild hinzufügen, dann kannst du exportieren	Add an image first, then you can export
+Kein Schild gefunden. Versuch es mit dem Namen der Figur, einer Farbe oder der Nummer.	No nameplate found. Try the character name, a color or the number.
+1 Platz geleert.	1 slot cleared.
+{0} Plätze geleert.	{0} slots cleared.
+Der Balken hinter deinem Namen. Such mit Strg+F deine Figur oder leg ein Bild auf alle Schilder. Im Editor kannst du ein fertiges Motiv auf andere Schilder kopieren.	The bar behind your name. Press Ctrl+F to find your character, or put one image on all nameplates. In the editor you can copy a finished design to other nameplates.
+Such oben deine Figur und klick auf das Schild, das du im Spiel trägst. Die blassen Bilder sind die Originale, sie bleiben im Spiel, bis du sie ersetzt.	Find your character at the top and click the nameplate you use in the game. The faded pictures are the originals. They stay in the game until you replace them.
+Original	Original
+Zeigt, was hier im Spiel normalerweise zu sehen ist (O)	Shows what the game normally has here (O)
+Das ist das Original aus dem Spiel, als kleine Vorschau.	This is the original from the game, as a small preview.
+alle	all

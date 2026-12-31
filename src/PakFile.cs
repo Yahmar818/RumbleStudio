@@ -100,7 +100,11 @@ namespace RumbleStudio
             int n = q.ReadInt32(); if (n == 0) return ""; if (n > 4096 || n < -4096) throw new InvalidDataException(L.T("Ungültiger Dateiname im Paket."));
             return n > 0 ? Encoding.ASCII.GetString(q.ReadBytes(n)).TrimEnd('\0') : Encoding.Unicode.GetString(q.ReadBytes(-n * 2)).TrimEnd('\0');
         }
-        public PakEntry Find(string fullPath) { return Entries.FirstOrDefault(e => string.Equals(Mount + e.Name, fullPath, StringComparison.OrdinalIgnoreCase)); }
+        Dictionary<string, PakEntry> byPath;
+        public PakEntry Find(string fullPath)
+        {
+            if (byPath == null) { byPath = new Dictionary<string, PakEntry>(StringComparer.OrdinalIgnoreCase); foreach (var x in Entries) if (!byPath.ContainsKey(Mount + x.Name)) byPath.Add(Mount + x.Name, x); } PakEntry e; return byPath.TryGetValue(fullPath, out e) ? e : null;
+        }
         public byte[] Read(PakEntry e)
         {
             if (e.Encrypted) throw new InvalidDataException(L.T("Verschlüsselte Einträge werden nicht gelesen."));
