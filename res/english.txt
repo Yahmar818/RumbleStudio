@@ -32,7 +32,7 @@ In diesem Bereich liegt noch kein Bild.	There is no image in this section yet.
 Andere Größe als die Vorlage	Different size than the template
 Anderer Dateikopf	Different file header
 Bitte einen Ordner außerhalb des Spiels wählen, zum Beispiel den Desktop. RumbleStudio ändert nichts am Spiel.	Please choose a folder outside the game, for example your desktop. RumbleStudio does not change the game.
-Freizügige und pornografische Bilder sind in RumbleStudio gesperrt.	Revealing and pornographic images are blocked in RumbleStudio.
+Pornografische Bilder sind in RumbleStudio gesperrt.	Pornographic images are blocked in RumbleStudio.
  Betroffen: 	 Affected: 
  weitere	 more
 . Ist das ein Irrtum, hilft meist ein anderer Ausschnitt.	. If this is a mistake, a different crop usually helps.
@@ -316,7 +316,7 @@ Ein Klick auf eine Kachel öffnet den Editor. Dort kannst du Bilder und Texte ü
 Zeigt das Bild so, wie es nach der Texturkompression aus der fertigen Datei kommt.	Shows the image as it comes out of the finished file after texture compression.
 Exportieren	Export
 Pro Bereich entsteht eine PAK-Datei. RumbleStudio legt nichts im Spielordner ab. Mods sind laut Spielbedingungen untersagt, die Nutzung ist dein Risiko.	Each section becomes one PAK file. RumbleStudio puts nothing into the game folder. The game's terms forbid mods, so you use them at your own risk.
-Freizügige und pornografische Bilder werden beim Einfügen und beim Export gesperrt. Die Prüfung läuft nur auf deinem PC, es wird nichts hochgeladen. Der Filter kann sich irren.	Revealing and pornographic images are blocked when you add them and when you export. The check runs only on your PC, nothing is uploaded. The filter can be wrong.
+Pornografische Bilder werden beim Einfügen und beim Export gesperrt. Die Prüfung läuft nur auf deinem PC, es wird nichts hochgeladen. Der Filter kann sich irren.	Pornographic images are blocked when you add them and when you export. The check runs only on your PC, nothing is uploaded. The filter can be wrong.
 Tasten	Keys
 Strg+Z und Strg+Y: rückgängig, wiederholen.  Strg+I: Bild.  T: Text.  G: Spielansicht.  O: Original.  Strg+D: Ebene verdoppeln.  Entf: entfernen.  Bild auf und ab: Platz wechseln.  Esc: zurück.	Ctrl+Z and Ctrl+Y: undo, redo.  Ctrl+I: image.  T: text.  G: game view.  O: original.  Ctrl+D: duplicate layer.  Del: remove.  Page Up and Page Down: change slot.  Esc: back.
 Lizenzen	Licenses

@@ -38,7 +38,7 @@ Click "Open mod" or drop a `.pak` into the window. The tool gets the images out,
 
 It doesn't change skins, animations, hitboxes, FOV or gameplay. It doesn't write into the game folder and doesn't upload anything.
 
-Sexual images are blocked by a filter that runs on your PC. In videos it checks every frame. It can make mistakes, and it can't check sound. Please don't remove it.
+Pornographic images are blocked by a filter that runs on your PC. In videos it checks every frame. It can make mistakes, and it can't check sound. Please don't remove it.
 
 ## Build it yourself
 

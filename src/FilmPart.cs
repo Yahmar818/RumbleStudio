@@ -69,7 +69,7 @@ namespace RumbleStudio
         public static int Total(Film f) { return Math.Max(1, Needed(f).Length); }
         public static int Missing(Film f) { var s = States(f.Clip); return Needed(f).Count(k => s[k] == Open); }
         /// <summary>Ein Video ist ganz gesperrt, wenn mehrere Bilder eindeutig sind oder der größte Teil gesperrt ist. Dann hilft auch kein Rausschneiden.</summary>
-        public static bool Locked(Film f) { var s = States(f.Clip); int sure = 0, bad = 0, seen = 0; foreach (byte b in s) { if (b != Open) seen++; if (b >= Bad) bad++; if (b == Sure) sure++; } return sure >= 3 || seen > 0 && bad > seen * 0.6 && Missing(f) == 0; }
+        public static bool Locked(Film f) { var s = States(f.Clip); int sure = 0, bad = 0, seen = 0; foreach (byte b in s) { if (b != Open) seen++; if (b >= Bad) bad++; if (b == Sure) sure++; } return sure >= 3 || seen > 0 && bad > seen * 0.2 && Missing(f) == 0; }
         /// <summary>Gesperrte Stellen im gewählten Teil. Liegt weniger als eine halbe Sekunde dazwischen, zählen sie als eine.</summary>
         public static List<int[]> Blocked(Film f) { var s = States(f.Clip); return Film.Runs(f.Kept.Where(k => s[k] >= Bad), Math.Max(2, f.Clip.Frame(0.5))); }
         /// <summary>Bleiben ohne die gesperrten Bilder noch genug übrig?</summary>
